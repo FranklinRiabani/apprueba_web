@@ -23,7 +23,9 @@ export function siguienteSeguro(siguiente: string | null | undefined): string {
   try {
     const u = new URL(siguiente, "http://interno.local");
     if (u.origin !== "http://interno.local") return "/inicio";
-    return u.pathname + u.search + u.hash;
+    const r = u.pathname + u.search + u.hash;
+    if (!r.startsWith("/") || r.startsWith("//") || r.startsWith("/\\")) return "/inicio";
+    return r;
   } catch {
     return "/inicio";
   }
