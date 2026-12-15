@@ -1,36 +1,52 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Apprueba — web (Next.js)
 
-## Getting Started
+Versión web de Apprueba: espacio del **estudiante** (landing, diagnóstico anónimo, feed "Para ti", simulacro, estadísticas, suscripción por QR) y **panel admin** (`/admin`: dashboard, suscripciones, códigos, planes, comentarios, banco de preguntas, importación CSV, usuarios y bitácora).
 
-First, run the development server:
+Next.js 15 (App Router) · React 19 · TypeScript estricto · Tailwind v4 + shadcn/ui · TanStack Query · openapi-fetch · Supabase Auth (Google).
 
+## Reglas
+- La web **solo** usa Supabase para Auth; todo dato pasa por la API FastAPI (`NEXT_PUBLIC_API_BASE_URL`).
+- Nunca `service_role` ni `ADMIN_API_KEY` aquí: todas las variables son `NEXT_PUBLIC_*` y llegan al navegador.
+- `.env.local` no se commitea. Plantilla: [.env.example](.env.example).
+
+## Variables de entorno
+| Variable | Ejemplo | Uso |
+|---|---|---|
+| `NEXT_PUBLIC_API_BASE_URL` | `https://appruebabackend.vercel.app` | API FastAPI (`/v1/...`) |
+| `NEXT_PUBLIC_SUPABASE_URL` | `https://<proyecto>.supabase.co` | Auth |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | clave anon pública | Auth |
+| `NEXT_PUBLIC_SITE_URL` | `https://<dominio-web>` | `redirectTo` del login con Google (`/auth/callback`) |
+
+## Comandos
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local   # y completar
+npm run dev                  # http://localhost:3000
+npm run lint
+npm run typecheck
+npm test                     # Vitest + Testing Library + MSW
+npm run e2e                  # Playwright (construye y levanta en :3100 con API simulada)
+npm run build
+npm run api:tipos            # regenera src/lib/api/esquema.d.ts desde el OpenAPI de la API
+```
+`npm run e2e` usa valores ficticios de entorno (ver `playwright.config.ts`) e intercepta `/v1/**` con fixtures (`e2e/fixtures/api.ts`); no toca la red ni la BD. La primera vez puede pedir `npx playwright install chromium`.
+
+## Estructura
+```
+src/app/(publico)/       landing y diagnóstico anónimo (+ resultado)
+src/app/(estudiante)/    onboarding, inicio, para-ti, simulacro, estadisticas, suscripcion, ajustes
+src/app/admin/           panel admin (mismo permiso para todo admin: perfiles.es_admin)
+src/app/auth/            callback OAuth y vinculación del diagnóstico anónimo
+src/features/<área>/     componentes y hooks por pantalla
+src/components/          piezas compartidas (TarjetaPregunta, Flashcard, Cronometro, VistaRevision…) y ui/ (shadcn)
+src/lib/                 cliente API, errores, acceso (redirecciones), almacen (session/localStorage), formato
+src/middleware.ts        sin sesión → "/" en rutas privadas
+tests/                   Vitest; e2e/ Playwright
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Despliegue (Vercel)
+1. Proyecto Vercel con **Root Directory** `web/` y las 4 variables `NEXT_PUBLIC_*`.
+2. Backend (Vercel): `CORS_ORIGINS=["https://<dominio-web>","http://localhost:3000"]` y redeploy (hoy el valor por defecto es `["*"]`).
+3. Supabase Auth → URL Configuration: Site URL `https://<dominio-web>` y Redirect URL `https://<dominio-web>/auth/callback` (más `http://localhost:3000/auth/callback` para desarrollo).
+4. Google Cloud → cliente OAuth web: origen autorizado `https://<dominio-web>`.
+5. Prueba manual: landing → diagnóstico → Google → onboarding → feed → simulacro → paywall; y como admin: aprobar una solicitud de prueba, ocultar/restaurar un comentario, validar e importar `public/plantillas/multiple_ejemplo.csv`.
