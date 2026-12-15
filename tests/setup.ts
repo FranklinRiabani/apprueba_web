@@ -4,12 +4,15 @@ import { afterEach, beforeEach, vi } from "vitest";
 import { nav } from "./navegacion";
 
 vi.mock("next/navigation", async () => {
-  const { useSyncExternalStore } = await import("react");
-  const suscribir = () => () => {};
+  const { useMemo, useSyncExternalStore } = await import("react");
+  const suscribir = (f: () => void) => nav.suscribir(f);
   return {
     useRouter: () => ({ push: nav.push, replace: nav.replace, back: nav.back, refresh: nav.refresh, prefetch: vi.fn() }),
     usePathname: () => useSyncExternalStore(suscribir, () => nav.pathname),
-    useSearchParams: () => new URLSearchParams(nav.search),
+    useSearchParams: () => {
+      const search = useSyncExternalStore(suscribir, () => nav.search);
+      return useMemo(() => new URLSearchParams(search), [search]);
+    },
     redirect: (url: string) => nav.replace(url),
     notFound: () => {
       throw new Error("notFound");
