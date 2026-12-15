@@ -26,7 +26,7 @@ describe("resolverAcceso", () => {
     expect(resolverAcceso("/auth/vincular", { haySesion: true, siguiente: "/admin/preguntas?x=1" })).toBe("/admin/preguntas?x=1");
   });
 
-  test.each(["https://evil.com", "//evil.com", "/\\evil.com", "javascript:alert(1)", "", undefined])(
+  test.each(["https://evil.com", "//evil.com", "/\\evil.com", "/\t/evil.com", "/\n/evil.com", " //evil.com", "/ /evil.com", "javascript:alert(1)", "", undefined])(
     "siguiente externo o vacío (%s) → /inicio",
     (siguiente) => {
       expect(resolverAcceso("/auth/vincular", { haySesion: true, siguiente })).toBe("/inicio");

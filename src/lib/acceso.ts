@@ -15,12 +15,18 @@ export function esRutaEstudiante(ruta: string): boolean {
   return RUTAS_ESTUDIANTE.some((b) => coincide(ruta, b));
 }
 
-/** Solo rutas internas (`/algo`), nunca `//dominio` ni `/\dominio` ni esquemas. */
+/** Solo rutas internas (`/algo`): rechaza `//dominio`, `/\\dominio`, espacios/control y esquemas. */
 export function siguienteSeguro(siguiente: string | null | undefined): string {
-  if (!siguiente || !siguiente.startsWith("/") || siguiente.startsWith("//") || siguiente.startsWith("/\\")) {
+  if (!siguiente || !siguiente.startsWith("/") || /[\u0000-\u001F\u007F\s\\]/.test(siguiente)) {
     return "/inicio";
   }
-  return siguiente;
+  try {
+    const u = new URL(siguiente, "http://interno.local");
+    if (u.origin !== "http://interno.local") return "/inicio";
+    return u.pathname + u.search + u.hash;
+  } catch {
+    return "/inicio";
+  }
 }
 
 export type EstadoAcceso = {
