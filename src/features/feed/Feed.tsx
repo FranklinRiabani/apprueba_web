@@ -5,16 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import type { Calificacion } from "@/components/Flashcard";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { DialogoLimiteFreemium } from "@/components/DialogoLimiteFreemium";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api, desenvolver } from "@/lib/api/cliente";
@@ -295,20 +286,7 @@ export function Feed() {
         }}
       />
 
-      <AlertDialog open={feed.limiteAlcanzado} onOpenChange={(abierto) => !abierto && feed.cerrarLimite()}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Alcanzaste tus preguntas gratuitas de esta selección</AlertDialogTitle>
-            <AlertDialogDescription>
-              Con Pro practicas sin límites todo el banco de preguntas, simulacros incluidos.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Ahora no</AlertDialogCancel>
-            <AlertDialogAction onClick={() => router.push("/suscripcion")}>Ver planes</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <DialogoLimiteFreemium abierto={feed.limiteAlcanzado} onCerrar={feed.cerrarLimite} />
     </div>
   );
 }
