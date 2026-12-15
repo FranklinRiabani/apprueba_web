@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "e2e": "playwright test",
-    "api:tipos": "openapi-typescript ${NEXT_PUBLIC_API_BASE_URL:-http://localhost:8000}/openapi.json -o src/lib/api/esquema.d.ts"
+    "api:tipos": "node scripts/api-tipos.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.20",
