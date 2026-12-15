@@ -27,3 +27,10 @@ export function formatoFechaHora(iso: string | null | undefined): string {
     minute: "2-digit",
   });
 }
+
+const porcentaje = new Intl.NumberFormat("es-BO", { maximumFractionDigits: 1 });
+
+/** `71.5` → `71,5 %`; nulo → `—`. */
+export function formatoPorcentaje(n: number | null | undefined): string {
+  return n == null ? "—" : `${porcentaje.format(n)} %`;
+}
