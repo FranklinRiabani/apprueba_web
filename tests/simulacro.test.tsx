@@ -8,8 +8,9 @@ import { mockSupabase, perfilBase, renderizar } from "./utilidades";
 vi.mock("@/lib/supabase/navegador", () => mockSupabase());
 
 import { SelectorSimulacro } from "@/features/simulacro/SelectorSimulacro";
+import { ResumenSimulacro } from "@/features/simulacro/ResumenSimulacro";
 import { SesionSimulacro } from "@/features/simulacro/SesionSimulacro";
-import { CLAVE_SESION_SIMULACRO, minutosSimulacro } from "@/features/simulacro/useSimulacro";
+import { CLAVE_RESULTADO_SIMULACRO, CLAVE_SESION_SIMULACRO, minutosSimulacro } from "@/features/simulacro/useSimulacro";
 import { almacen } from "@/lib/almacen";
 
 const materias = [
@@ -203,6 +204,40 @@ describe("simulacro", () => {
     const evento = new Event("beforeunload", { cancelable: true });
     window.dispatchEvent(evento);
     expect(evento.defaultPrevented).toBe(false);
+  });
+
+  test("resumen_por_materia_y_sin_responder", async () => {
+    almacen.guardarSesion(CLAVE_RESULTADO_SIMULACRO, {
+      intento_id: "i1",
+      tipo: "simulacro",
+      aciertos: 1,
+      total: 2,
+      porcentaje: 50,
+      duracion_seg: 144,
+      por_materia: [
+        { materia_id: "umss-der-cpe", materia_nombre: "Constitución", aciertos: 1, total: 1, porcentaje: 100 },
+        { materia_id: "umss-der-civil", materia_nombre: "Civil", aciertos: 0, total: 1, porcentaje: 0 },
+      ],
+      detalle: [
+        { ...preguntas[0], opcion_elegida: 0, indice_correcto: 0, es_correcta: true, explicacion: "Sucre es la capital." },
+        { ...preguntas[1], opcion_elegida: null, indice_correcto: 1, es_correcta: false, explicacion: "18 años." },
+      ],
+    });
+    renderizar(<ResumenSimulacro />);
+    expect(await screen.findByRole("heading", { level: 1, name: "Resultado del simulacro" })).toBeInTheDocument();
+    const puntaje = screen.getByRole("region", { name: "Resumen de puntaje" });
+    expect(within(puntaje).getByText("1 / 2")).toHaveClass("tabular-nums");
+    expect(within(puntaje).getByText("50 %")).toBeInTheDocument();
+    expect(within(puntaje).getByText("00:02:24")).toBeInTheDocument();
+    expect(screen.getByText("1 / 1 · 100 %")).toHaveClass("tabular-nums");
+    expect(screen.getByText("0 / 1 · 0 %")).toBeInTheDocument();
+    expect(screen.getByRole("progressbar", { name: "Civil" })).toHaveAttribute("aria-valuenow", "0");
+    expect(screen.getByRole("heading", { name: "Revisa tus respuestas" })).toBeInTheDocument();
+    const revision = screen.getByRole("list", { name: "Revisión de respuestas" });
+    expect(within(revision).getByLabelText("Sin responder")).toBeInTheDocument();
+    expect(within(revision).queryByLabelText("Incorrecta")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Otro simulacro" })).toHaveAttribute("href", "/simulacro");
+    expect(screen.getByRole("link", { name: "Terminar" })).toHaveAttribute("href", "/inicio");
   });
 
   test("402_lleva_a_suscripcion", async () => {
