@@ -54,7 +54,9 @@ export function EnvolturaEstudiante({ children }: { children: React.ReactNode })
   }
 
   // El onboarding va a pantalla completa, sin navegación.
-  if (ruta.startsWith("/onboarding")) return <main className="min-h-dvh p-4 md:p-10">{children}</main>;
+  if (ruta.startsWith("/onboarding")) {
+    return <main className="min-h-dvh bg-gradient-to-b from-hero via-background to-secondary">{children}</main>;
+  }
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[240px_1fr]">

@@ -45,6 +45,20 @@ describe("onboarding", () => {
     });
   });
 
+  test("sin_materias_avisa_y_bloquea_el_envio", async () => {
+    prepararApi();
+    const { usuario } = renderizar(<FormularioOnboarding />);
+    expect(screen.getByRole("button", { name: /Cambiar a modo (oscuro|claro)/ })).toBeInTheDocument();
+    const cpe = await screen.findByRole("checkbox", { name: "Constitución" });
+    expect(cpe.closest("label")).toHaveAttribute("data-seleccionada", "true");
+    expect(screen.getByRole("radio", { name: "15 preguntas al día" })).toBeChecked();
+    await usuario.click(cpe);
+    await usuario.click(screen.getByRole("checkbox", { name: "Civil" }));
+    expect(cpe.closest("label")).toHaveAttribute("data-seleccionada", "false");
+    expect(screen.getByRole("alert")).toHaveTextContent("Elige al menos una materia.");
+    expect(screen.getByRole("button", { name: "Comenzar mi preparación" })).toBeDisabled();
+  });
+
   test("onboarding_completo_redirige_a_inicio", async () => {
     const cuerpos = prepararApi();
     const { usuario } = renderizar(<FormularioOnboarding />);
