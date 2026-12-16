@@ -53,8 +53,8 @@ export function EnvolturaEstudiante({ children }: { children: React.ReactNode })
     return <p className="p-8 text-center">{error ? mensajeDeError(error) : "No pudimos cargar tu perfil."} Recarga la página.</p>;
   }
 
-  // El onboarding va a pantalla completa, sin navegación.
-  if (ruta.startsWith("/onboarding")) {
+  // El onboarding y el simulacro en curso van a pantalla completa, sin navegación (S5 y S9 de Stitch).
+  if (ruta.startsWith("/onboarding") || ruta.startsWith("/simulacro/sesion")) {
     return <main className="min-h-dvh bg-gradient-to-b from-hero via-background to-secondary">{children}</main>;
   }
 

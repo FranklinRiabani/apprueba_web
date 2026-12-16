@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { LETRAS } from "@/components/BotonOpcion";
 import { BarraReproductor } from "@/components/BarraReproductor";
-import { Cronometro } from "@/components/Cronometro";
+import { Cronometro, CuentaRegresiva } from "@/components/Cronometro";
 import { TarjetaPregunta } from "@/components/TarjetaPregunta";
 import {
   AlertDialog,
@@ -21,10 +21,22 @@ import type { components } from "@/lib/api/esquema";
 
 export type PreguntaEvaluacion = components["schemas"]["PreguntaPublicaOut"];
 export type Respuesta = components["schemas"]["RespuestaUsuarioIn"];
+/** Respuesta al enviar: `null` solo cuando se acaba el tiempo del simulacro sin haberla respondido. */
+export type RespuestaSesion = components["schemas"]["RespuestaSimulacroIn"];
+
+/** Textos del diálogo de salida; por defecto, los del diagnóstico. */
+export type TextosSalida = { descripcion: string; quedarse: string; confirmar: string };
+
+const SALIDA_POR_DEFECTO: TextosSalida = {
+  descripcion: "Tus respuestas no se guardarán. Puedes volver a empezar cuando quieras.",
+  quedarse: "Seguir respondiendo",
+  confirmar: "Sí, salir",
+};
 
 /**
  * Una pregunta a la vez, con Anterior/Siguiente y atajos A–E. "Enviar y finalizar" solo aparece en la
  * última y se habilita cuando todas tienen respuesta. Pide confirmación antes de salir.
+ * Con `finEn` muestra una cuenta regresiva y, al llegar a 0, envía solo: las no respondidas van en `null`.
  */
 export function ReproductorEvaluacion({
   preguntas,
@@ -32,21 +44,37 @@ export function ReproductorEvaluacion({
   enviando = false,
   titulo = "Diagnóstico",
   rutaSalida = "/",
+  finEn,
+  inicio: inicioProp,
+  elegidasIniciales,
+  onCambioElegidas,
+  salida = SALIDA_POR_DEFECTO,
+  onAbandonar,
+  aviso,
   reloj,
 }: {
   preguntas: PreguntaEvaluacion[];
-  onEnviar: (respuestas: Respuesta[], duracionSeg: number) => void;
+  onEnviar: (respuestas: RespuestaSesion[], duracionSeg: number) => void;
   enviando?: boolean;
   titulo?: string;
   rutaSalida?: string;
-  /** Reloj de la barra; por defecto, tiempo transcurrido. El simulacro pasa su cuenta regresiva. */
+  /** Fin del tiempo (epoch ms): activa la cuenta regresiva y el envío automático. */
+  finEn?: number;
+  /** Inicio real (epoch ms) para calcular la duración tras recargar; por defecto, al montar. */
+  inicio?: number;
+  elegidasIniciales?: Record<string, number>;
+  onCambioElegidas?: (elegidas: Record<string, number>) => void;
+  salida?: TextosSalida;
+  onAbandonar?: () => void;
+  aviso?: string;
+  /** Reloj propio de la barra; tiene prioridad sobre el cronómetro y la cuenta regresiva. */
   reloj?: ReactNode;
 }) {
   const router = useRouter();
   const [indice, setIndice] = useState(0);
-  const [elegidas, setElegidas] = useState<Record<string, number>>({});
+  const [elegidas, setElegidas] = useState<Record<string, number>>(() => elegidasIniciales ?? {});
   const [saliendo, setSaliendo] = useState(false);
-  const [inicio] = useState(() => Date.now());
+  const [inicio] = useState(() => inicioProp ?? Date.now());
   const terminado = useRef(false);
 
   const pregunta = preguntas[indice];
@@ -79,23 +107,48 @@ export function ReproductorEvaluacion({
     return () => window.removeEventListener("keydown", alPulsar);
   });
 
-  // Aviso del navegador al cerrar/recargar con respuestas sin enviar.
+  // Aviso del navegador al cerrar/recargar con respuestas sin enviar (no si quien llama las conserva).
+  const conservaRespuestas = onCambioElegidas !== undefined;
   useEffect(() => {
     function antesDeSalir(e: BeforeUnloadEvent) {
-      if (terminado.current || respondidas === 0) return;
+      if (terminado.current || respondidas === 0 || conservaRespuestas) return;
       e.preventDefault();
       e.returnValue = "";
     }
     window.addEventListener("beforeunload", antesDeSalir);
     return () => window.removeEventListener("beforeunload", antesDeSalir);
-  }, [respondidas]);
+  }, [respondidas, conservaRespuestas]);
+
+  const alCambiar = useRef(onCambioElegidas);
+  useEffect(() => {
+    alCambiar.current = onCambioElegidas;
+  });
+  useEffect(() => {
+    alCambiar.current?.(elegidas);
+  }, [elegidas]);
+
+  function duracionSeg() {
+    const fin = finEn === undefined ? Date.now() : Math.min(Date.now(), finEn);
+    return Math.max(0, Math.round((fin - inicio) / 1000));
+  }
 
   function enviar() {
-    if (faltan > 0 || enviando) return;
+    if (faltan > 0 || enviando || terminado.current) return;
     terminado.current = true;
     onEnviar(
       preguntas.map((p) => ({ pregunta_id: p.id, opcion_elegida: elegidas[p.id] })),
-      Math.round((Date.now() - inicio) / 1000),
+      duracionSeg(),
+    );
+  }
+
+  // Fin del tiempo: se envía tal cual; lo no respondido cuenta como incorrecto en el servidor.
+  function enviarPorTiempo() {
+    if (terminado.current) return;
+    terminado.current = true;
+    setSaliendo(false);
+    onEnviar(
+      preguntas.map((p) => ({ pregunta_id: p.id, opcion_elegida: elegidas[p.id] ?? null })),
+      duracionSeg(),
     );
   }
 
@@ -105,7 +158,15 @@ export function ReproductorEvaluacion({
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <BarraReproductor titulo={titulo} onSalir={() => setSaliendo(true)} reloj={reloj ?? <Cronometro inicio={inicio} />} />
+      <BarraReproductor titulo={titulo} onSalir={() => setSaliendo(true)} reloj={
+          reloj ??
+          (finEn === undefined ? <Cronometro inicio={inicio} /> : <CuentaRegresiva
+              finEn={finEn}
+              onAgotado={enviarPorTiempo}
+              className="text-headline-md-mobile md:text-timer"
+            />)
+        }
+      />
 
       <main className="mx-auto flex w-full max-w-[720px] flex-1 flex-col gap-gutter-md px-page-margin pt-gutter-md pb-36 lg:gap-gutter-lg lg:px-0 lg:pt-gutter-xl lg:pb-section">
         <section aria-label="Progreso de evaluación" className="flex flex-col gap-gutter-sm">
@@ -134,6 +195,7 @@ export function ReproductorEvaluacion({
           enunciado={pregunta.enunciado}
           opciones={pregunta.opciones}
           seleccion={elegidas[pregunta.id]}
+          aviso={aviso}
           onResponder={elegir}
         />
         <p className="hidden text-center text-label-xs text-muted-foreground lg:block">
@@ -168,7 +230,7 @@ export function ReproductorEvaluacion({
           <AlertDialogHeader>
             <AlertDialogTitle className="text-headline-md-mobile lg:text-headline-md">¿Salir del {titulo.toLowerCase()}?</AlertDialogTitle>
             <AlertDialogDescription className="text-body-md-mobile lg:text-body-md">
-              Tus respuestas no se guardarán. Puedes volver a empezar cuando quieras.
+              {salida.descripcion}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="flex-col-reverse gap-gutter-sm sm:flex-row sm:justify-end">
@@ -177,12 +239,13 @@ export function ReproductorEvaluacion({
               className="border-error text-error hover:bg-error-superficie"
               onClick={() => {
                 terminado.current = true;
+                onAbandonar?.();
                 router.push(rutaSalida);
               }}
             >
-              Sí, salir
+              {salida.confirmar}
             </AlertDialogAction>
-            <AlertDialogCancel variant="principal">Seguir respondiendo</AlertDialogCancel>
+            <AlertDialogCancel variant="principal">{salida.quedarse}</AlertDialogCancel>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

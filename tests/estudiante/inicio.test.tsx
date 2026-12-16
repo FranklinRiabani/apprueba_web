@@ -115,6 +115,15 @@ describe("shell del estudiante", () => {
     expect(screen.getAllByAltText("APPrueba")[0]).toHaveClass("invert");
   });
 
+  test("simulacro_en_curso_va_a_pantalla_completa", async () => {
+    nav.reset("/simulacro/sesion");
+    prepararApi({ ...perfilBase, es_admin: false });
+    renderizar(<EnvolturaEstudiante>contenido</EnvolturaEstudiante>);
+    expect(await screen.findByText("contenido")).toBeInTheDocument();
+    expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Ajustes" })).not.toBeInTheDocument();
+  });
+
   test("sin_onboarding_redirige_a_onboarding", async () => {
     nav.reset("/inicio");
     prepararApi({ ...perfilBase, onboarding_completado: false });

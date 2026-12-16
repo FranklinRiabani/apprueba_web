@@ -2,15 +2,22 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import type { Respuesta } from "@/features/diagnostico/ReproductorEvaluacion";
+import type { RespuestaSesion } from "@/features/diagnostico/ReproductorEvaluacion";
 import { almacen } from "@/lib/almacen";
 import { api, desenvolver } from "@/lib/api/cliente";
 import type { components } from "@/lib/api/esquema";
 import { esLimiteFreemium, mensajeDeError } from "@/lib/api/errores";
 
 export type SesionPractica = components["schemas"]["PracticaResponse"];
-/** Sesión guardada para `/simulacro/sesion`: `fin_en` (epoch ms) sobrevive a recargar la página. */
-export type SesionSimulacroGuardada = SesionPractica & { fin_en?: number };
+/**
+ * Sesión guardada para `/simulacro/sesion`: `fin_en`/`inicio_en` (epoch ms) y las respuestas elegidas
+ * sobreviven a recargar la página, así el reloj no se reinicia.
+ */
+export type SesionSimulacroGuardada = SesionPractica & {
+  fin_en?: number;
+  inicio_en?: number;
+  elegidas?: Record<string, number>;
+};
 export type PayloadSimulacro = components["schemas"]["FinalizarSesionRequest"];
 export type ResultadoSimulacro = components["schemas"]["FinalizarSesionResponse"] & { duracion_seg: number | null };
 
@@ -46,7 +53,12 @@ export function useIniciarSimulacro() {
         return;
       }
       almacen.borrarIntentoPendiente(CLAVE_INTENTO_SIMULACRO);
-      const guardada: SesionSimulacroGuardada = { ...sesion, fin_en: Date.now() + minutosSimulacro(cantidad) * 60_000 };
+      const inicio = Date.now();
+      const guardada: SesionSimulacroGuardada = {
+        ...sesion,
+        inicio_en: inicio,
+        fin_en: inicio + minutosSimulacro(cantidad) * 60_000,
+      };
       almacen.guardarSesion(CLAVE_SESION_SIMULACRO, guardada);
       router.push("/simulacro/sesion");
     } catch (e) {
@@ -89,7 +101,7 @@ export function useEnviarSimulacro() {
     }
   }
 
-  function enviar(respuestas: Respuesta[], duracionSeg: number) {
+  function enviar(respuestas: RespuestaSesion[], duracionSeg: number) {
     const payload: PayloadSimulacro = {
       intento_id: crypto.randomUUID(),
       tipo: "simulacro",

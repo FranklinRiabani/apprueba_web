@@ -119,6 +119,92 @@ describe("simulacro", () => {
     expect(cuerpos[0]).toMatchObject({ tipo: "simulacro", respuestas: [{ pregunta_id: "q1", opcion_elegida: 0 }, { pregunta_id: "q2", opcion_elegida: 0 }] });
   });
 
+  test("salir_pide_confirmacion", async () => {
+    almacen.guardarSesion(CLAVE_SESION_SIMULACRO, { modo: "simulacro", total: 2, preguntas, fin_en: Date.now() + 600_000 });
+    const { usuario } = renderizar(<SesionSimulacro />);
+    await usuario.click(await screen.findByRole("button", { name: "Salir" }));
+    let dialogo = await screen.findByRole("alertdialog", { name: "¿Salir del simulacro?" });
+    expect(dialogo).toHaveTextContent("El reloj seguirá corriendo y perderás el intento actual.");
+    await usuario.click(within(dialogo).getByRole("button", { name: "Seguir en el simulacro" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    expect(nav.push).not.toHaveBeenCalled();
+
+    await usuario.click(screen.getByRole("button", { name: "Salir" }));
+    dialogo = await screen.findByRole("alertdialog", { name: "¿Salir del simulacro?" });
+    await usuario.click(within(dialogo).getByRole("button", { name: "Sí, abandonar" }));
+    expect(nav.push).toHaveBeenCalledWith("/simulacro");
+    expect(almacen.leerSesion(CLAVE_SESION_SIMULACRO)).toBeNull();
+  });
+
+  test("tiempo_agotado_envia_con_no_respondidas_en_null", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const cuerpos: { respuestas: unknown[] }[] = [];
+      server.use(
+        http.post(`${API}/v1/sesiones/finalizar`, async ({ request }) => {
+          const c = (await request.json()) as { intento_id: string; respuestas: unknown[] };
+          cuerpos.push(c);
+          return HttpResponse.json(resultado(c.intento_id));
+        }),
+      );
+      almacen.guardarSesion(CLAVE_SESION_SIMULACRO, { modo: "simulacro", total: 2, preguntas, fin_en: Date.now() + 3_000 });
+      const { usuario } = renderizar(<SesionSimulacro />);
+      await usuario.click(await screen.findByRole("button", { name: /Sucre/ }));
+      expect(cuerpos).toEqual([]);
+      await vi.advanceTimersByTimeAsync(4_000);
+      await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/simulacro/resumen"));
+      expect(cuerpos).toHaveLength(1);
+      expect(cuerpos[0].respuestas).toEqual([
+        { pregunta_id: "q1", opcion_elegida: 0 },
+        { pregunta_id: "q2", opcion_elegida: null },
+      ]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test("recargar_conserva_fin_en", async () => {
+    almacen.guardarSesion(CLAVE_SESION_SIMULACRO, { modo: "simulacro", total: 2, preguntas, fin_en: Date.now() + 90_000 });
+    const { unmount } = renderizar(<SesionSimulacro />);
+    const reloj = await screen.findByRole("timer", { name: "Tiempo restante" });
+    expect(reloj).toHaveTextContent("00:01:30");
+    expect(reloj).toHaveAttribute("data-urgente", "true");
+    unmount();
+
+    // Con el tiempo ya vencido (y una respuesta guardada antes de recargar) se envía al montar.
+    const cuerpos: { respuestas: unknown[] }[] = [];
+    server.use(
+      http.post(`${API}/v1/sesiones/finalizar`, async ({ request }) => {
+        const c = (await request.json()) as { intento_id: string; respuestas: unknown[] };
+        cuerpos.push(c);
+        return HttpResponse.json(resultado(c.intento_id));
+      }),
+    );
+    almacen.guardarSesion(CLAVE_SESION_SIMULACRO, {
+      modo: "simulacro",
+      total: 2,
+      preguntas,
+      fin_en: Date.now() - 1_000,
+      elegidas: { q1: 1 },
+    });
+    renderizar(<SesionSimulacro />);
+    await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/simulacro/resumen"));
+    expect(cuerpos[0].respuestas).toEqual([
+      { pregunta_id: "q1", opcion_elegida: 1 },
+      { pregunta_id: "q2", opcion_elegida: null },
+    ]);
+  });
+
+  test("recargar_no_pide_confirmacion_porque_se_conserva", async () => {
+    almacen.guardarSesion(CLAVE_SESION_SIMULACRO, { modo: "simulacro", total: 2, preguntas, fin_en: Date.now() + 600_000 });
+    const { usuario } = renderizar(<SesionSimulacro />);
+    await usuario.click(await screen.findByRole("button", { name: /Sucre/ }));
+    expect(almacen.leerSesion<{ elegidas: Record<string, number> }>(CLAVE_SESION_SIMULACRO)?.elegidas).toEqual({ q1: 0 });
+    const evento = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(evento);
+    expect(evento.defaultPrevented).toBe(false);
+  });
+
   test("402_lleva_a_suscripcion", async () => {
     prepararSelector();
     server.use(

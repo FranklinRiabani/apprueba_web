@@ -23,6 +23,7 @@ export function TarjetaPregunta({
   resultado,
   ocupada = false,
   modo = "examen",
+  aviso,
   onResponder,
 }: {
   materia: string;
@@ -32,6 +33,8 @@ export function TarjetaPregunta({
   resultado?: ResultadoPregunta;
   ocupada?: boolean;
   modo?: "examen" | "feed";
+  /** Texto discreto a la derecha de la materia (p. ej. "Sin pistas" en el simulacro). */
+  aviso?: string;
   onResponder?: (i: number) => void;
 }) {
   const enFeed = modo === "feed";
@@ -41,9 +44,11 @@ export function TarjetaPregunta({
         className={cn(
           "flex flex-wrap items-center gap-2",
           enFeed && "justify-between gap-1.5 border-b border-border pb-gutter-xs md:pb-gutter-sm",
+          aviso && "justify-between",
         )}
       >
         <Chip variante="materia">{materia}</Chip>
+        {aviso && <span className="text-label-xs tracking-wider text-muted-foreground uppercase">{aviso}</span>}
         {enFeed && (
           <span className="inline-flex items-center rounded-full border border-border bg-card px-2.5 py-0.5 text-label-xs text-foreground shadow-reposo md:px-3 md:py-1">
             Selección
