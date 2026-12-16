@@ -244,6 +244,14 @@
   --border: #2D3137;
 }
 
+/* Carriles horizontales (pestañas del feed) sin barra de desplazamiento visible. */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 @utility hero-degradado {
   background: radial-gradient(circle at 75% 40%, var(--app-hero-brillo) 0%, var(--app-hero-base) 68%);
 }

@@ -140,11 +140,11 @@ describe("feed Para ti", () => {
     const { usuario } = renderizar(<Feed />);
     await screen.findByText("Enunciado 1");
     const boton = within(tarjetaVisible(1)).getByRole("button", { name: /Me gusta/ });
-    expect(boton).toHaveTextContent("5");
+    expect(boton).toHaveAccessibleDescription("5");
     await usuario.click(boton);
-    expect(boton).toHaveTextContent("6");
+    expect(boton).toHaveAccessibleDescription("6");
     expect(boton).toHaveAttribute("aria-pressed", "true");
-    await waitFor(() => expect(boton).toHaveTextContent("5"));
+    await waitFor(() => expect(boton).toHaveAccessibleDescription("5"));
     expect(boton).toHaveAttribute("aria-pressed", "false");
   });
 
@@ -186,6 +186,98 @@ describe("feed Para ti", () => {
     await usuario.click(within(tarjetaVisible(1)).getByRole("button", { name: "Lo domino" }));
     await waitFor(() => expect(calificaciones).toEqual([{ calificacion: "domino" }]));
     expect(await within(tarjetaVisible(1)).findByText(/en 4 días/)).toBeInTheDocument();
+  });
+
+  test("elegir_opcion_bloquea_mientras_responde_y_llama_una_vez", async () => {
+    nav.reset("/para-ti");
+    const { peticiones } = prepararFeed([lote(1, 10)]);
+    server.use(
+      http.post(`${API}/v1/sesiones/responder`, async () => {
+        await delay(120);
+        return HttpResponse.json({ pregunta_id: "p1", es_correcta: true, indice_correcto: 0, explicacion: "Bien." });
+      }),
+    );
+    renderizar(<Feed />);
+    await screen.findByText("Enunciado 1");
+    const tarjeta1 = tarjetaVisible(1);
+    const opcionA = within(tarjeta1).getByRole("button", { name: /Uno 1/ });
+    fireEvent.click(opcionA);
+    fireEvent.click(opcionA);
+    fireEvent.click(within(tarjeta1).getByRole("button", { name: /Dos 1/ }));
+    const opciones = within(within(tarjeta1).getByRole("group", { name: "Opciones de respuesta" })).getAllByRole("button");
+    opciones.forEach((o) => expect(o).toHaveAttribute("aria-busy", "true"));
+    expect(opcionA).toHaveAttribute("data-estado", "seleccionada");
+    expect(await within(tarjeta1).findByText("¡Correcto! 🎉")).toBeInTheDocument();
+    expect(peticiones.filter((p) => p === "POST /v1/sesiones/responder")).toHaveLength(1);
+    opciones.forEach((o) => expect(o).not.toHaveAttribute("aria-busy"));
+  });
+
+  test("correccion_en_vivo_marca_correcta_incorrecta_y_atenua", async () => {
+    nav.reset("/para-ti");
+    prepararFeed([lote(1, 10)]);
+    server.use(
+      http.post(`${API}/v1/sesiones/responder`, () =>
+        HttpResponse.json({ pregunta_id: "p1", es_correcta: false, indice_correcto: 2, explicacion: "Lo dice el art. 1." }),
+      ),
+    );
+    const { usuario } = renderizar(<Feed />);
+    await screen.findByText("Enunciado 1");
+    expect(screen.getByText("Desliza para la siguiente")).toBeInTheDocument();
+    const tarjeta1 = tarjetaVisible(1);
+    expect(within(tarjeta1).getByRole("button", { name: "Comentarios (responde primero)" })).toBeInTheDocument();
+    await usuario.click(within(tarjeta1).getByRole("button", { name: /Uno 1/ }));
+    expect(await within(tarjeta1).findByText("Casi. Esta es la clave:")).toBeInTheDocument();
+    const opciones = within(within(tarjeta1).getByRole("group", { name: "Opciones de respuesta" })).getAllByRole("button");
+    expect(opciones.map((o) => o.getAttribute("data-estado"))).toEqual(["incorrecta", "deshabilitada", "correcta", "deshabilitada"]);
+    expect(within(tarjeta1).getByRole("button", { name: "Comentarios" })).toBeInTheDocument();
+  });
+
+  test("fallo_de_red_devuelve_opcion_a_normal", async () => {
+    nav.reset("/para-ti");
+    prepararFeed([lote(1, 10)]);
+    const cuerpos: unknown[] = [];
+    server.use(
+      http.post(`${API}/v1/sesiones/responder`, async ({ request }) => {
+        cuerpos.push(await request.json());
+        if (cuerpos.length === 1) return HttpResponse.error();
+        return HttpResponse.json({ pregunta_id: "p1", es_correcta: true, indice_correcto: 1, explicacion: "Bien." });
+      }),
+    );
+    const { usuario } = renderizar(<Feed />);
+    await screen.findByText("Enunciado 1");
+    const tarjeta1 = tarjetaVisible(1);
+    const opcionB = within(tarjeta1).getByRole("button", { name: /Dos 1/ });
+    await usuario.click(opcionB);
+    expect(await screen.findByText("No pudimos enviar tu respuesta. Revisa tu conexión e inténtalo de nuevo.")).toBeInTheDocument();
+    expect(opcionB).toHaveAttribute("data-estado", "normal");
+    expect(within(tarjeta1).queryByRole("status")).not.toBeInTheDocument();
+    await usuario.click(opcionB);
+    expect(await within(tarjeta1).findByText("¡Correcto! 🎉")).toBeInTheDocument();
+    expect(cuerpos).toEqual([
+      { pregunta_id: "p1", opcion_elegida: 1 },
+      { pregunta_id: "p1", opcion_elegida: 1 },
+    ]);
+  });
+
+  test("flashcard_calificar_muestra_intervalo_del_servidor", async () => {
+    nav.reset("/para-ti?filtro=flashcard");
+    prepararFeed([[tarjeta(1, { tipo: "flashcard", opciones: null, enunciado: "¿Qué artículo define el Estado?" }), ...lote(2, 9)]]);
+    server.use(
+      http.get(`${API}/v1/flashcards/p1/revelar`, () =>
+        HttpResponse.json({ pregunta_id: "p1", reverso: "Artículo 1", explicacion: "Base del Estado." }),
+      ),
+      http.post(`${API}/v1/flashcards/p1/calificar`, () =>
+        HttpResponse.json({ pregunta_id: "p1", intervalo_dias: 3, proxima_revision: "2026-12-19" }),
+      ),
+    );
+    const { usuario } = renderizar(<Feed />);
+    await screen.findByText("¿Qué artículo define el Estado?");
+    const tarjeta1 = tarjetaVisible(1);
+    await usuario.click(within(tarjeta1).getByRole("button", { name: "Voltear tarjeta" }));
+    await usuario.click(await within(tarjeta1).findByRole("button", { name: "Me costó" }));
+    expect(await within(tarjeta1).findByText("¡Anotado! La volverás a ver en 3 días.")).toBeInTheDocument();
+    expect(within(tarjeta1).queryByRole("button", { name: "Me costó" })).not.toBeInTheDocument();
+    expect(within(tarjeta1).getByRole("button", { name: "Voltear" })).toBeInTheDocument();
   });
 });
 

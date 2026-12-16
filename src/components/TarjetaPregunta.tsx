@@ -34,17 +34,25 @@ export function TarjetaPregunta({
   modo?: "examen" | "feed";
   onResponder?: (i: number) => void;
 }) {
-  return (
-    <Tarjeta className={cn("flex flex-col gap-gutter-md p-gutter-md md:p-gutter-lg", modo === "feed" && "dark:shadow-none")}>
-      <header className="flex flex-wrap items-center gap-2">
+  const enFeed = modo === "feed";
+  const contenido = (
+    <>
+      <header
+        className={cn(
+          "flex flex-wrap items-center gap-2",
+          enFeed && "justify-between gap-1.5 border-b border-border pb-gutter-xs md:pb-gutter-sm",
+        )}
+      >
         <Chip variante="materia">{materia}</Chip>
-        {modo === "feed" && (
-          <span className="inline-flex items-center rounded-full border border-border bg-card px-2.5 py-0.5 text-label-xs text-foreground">
+        {enFeed && (
+          <span className="inline-flex items-center rounded-full border border-border bg-card px-2.5 py-0.5 text-label-xs text-foreground shadow-reposo md:px-3 md:py-1">
             Selección
           </span>
         )}
       </header>
-      <h2 className="max-w-[65ch] text-title-lg-mobile text-pretty text-foreground md:text-title-lg">{enunciado}</h2>
+      <h2 className={cn("max-w-[65ch] text-title-lg-mobile text-pretty text-foreground md:text-title-lg", enFeed && "py-gutter-xs md:py-0")}>
+        {enunciado}
+      </h2>
       <div className="flex flex-col gap-gutter-sm" role="group" aria-label="Opciones de respuesta">
         {opciones.map((o, i) => (
           <BotonOpcion
@@ -71,6 +79,9 @@ export function TarjetaPregunta({
           <p className="mt-1 max-w-[65ch] text-body-md-mobile text-foreground md:text-body-md">{resultado.explicacion}</p>
         </div>
       )}
-    </Tarjeta>
+    </>
   );
+  // En el feed la pregunta va sobre el fondo de la pantalla (S7), sin tarjeta.
+  if (enFeed) return <div className="flex flex-col gap-gutter-sm md:gap-gutter-md">{contenido}</div>;
+  return <Tarjeta className="flex flex-col gap-gutter-md p-gutter-md md:p-gutter-lg">{contenido}</Tarjeta>;
 }
