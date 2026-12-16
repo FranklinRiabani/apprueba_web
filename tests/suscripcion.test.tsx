@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { API, server } from "./msw";
@@ -7,6 +7,7 @@ import { mockSupabase, perfilBase, renderizar } from "./utilidades";
 
 vi.mock("@/lib/supabase/navegador", () => mockSupabase());
 
+import { DialogoLimiteFreemium } from "@/components/DialogoLimiteFreemium";
 import { PaginaSuscripcion } from "@/features/suscripcion/PaginaSuscripcion";
 
 const planes = {
@@ -106,4 +107,26 @@ describe("suscripción", () => {
     expect(screen.getByText(/15\/03\/2027/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Registrar solicitud y enviar por WhatsApp" })).not.toBeInTheDocument();
   });
+test("pasos_y_qr_sobre_blanco_segun_stitch", async () => {
+    prepararApi();
+    renderizar(<PaginaSuscripcion />);
+    expect(await screen.findByRole("heading", { level: 2, name: "Comparativa de planes" })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "Beneficio" })).toBeInTheDocument();
+    for (const paso of ["1. Elige tu plan", "2. Paga con QR", "3. Envía tu comprobante"]) {
+      expect(screen.getByRole("heading", { level: 2, name: paso })).toBeInTheDocument();
+    }
+    const grupo = screen.getByRole("radiogroup", { name: "1. Elige tu plan" });
+    expect(within(grupo).getAllByRole("radio")).toHaveLength(2);
+    const marco = screen.getByRole("img", { name: "Código QR de pago" }).closest("[data-marco-qr]");
+    expect(marco).toHaveClass("bg-white");
+  });
+
+  test("dialogo_limite_segun_stitch", async () => {
+    renderizar(<DialogoLimiteFreemium abierto onCerrar={() => {}} />);
+    const dialogo = await screen.findByRole("alertdialog");
+    expect(within(dialogo).getByText("Desbloquea el banco completo de +5,000 preguntas y sigue practicando sin límites.")).toBeInTheDocument();
+    const botones = within(dialogo).getAllByRole("button").map((b) => b.textContent);
+    expect(botones).toEqual(["Ver planes", "Ahora no"]);
+  });
 });
+

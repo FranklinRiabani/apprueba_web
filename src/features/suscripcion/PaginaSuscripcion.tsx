@@ -1,11 +1,12 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Minus } from "lucide-react";
+import { Check, Download, MessageCircle, Minus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { Tarjeta } from "@/components/base/Tarjeta";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -40,11 +41,12 @@ const COMPARATIVA: [string, string | boolean, string | boolean][] = [
 ];
 
 function Celda({ valor }: { valor: string | boolean }) {
-  if (valor === true) return <Check className="mx-auto size-4 text-exito" aria-label="Incluido" />;
-  if (valor === false) return <Minus className="mx-auto size-4 text-muted-foreground" aria-label="No incluido" />;
+  if (valor === true) return <Check className="mx-auto size-5 text-exito" aria-label="Incluido" />;
+  if (valor === false) return <Minus className="mx-auto size-5 text-muted-foreground" aria-label="No incluido" />;
   return <>{valor}</>;
 }
 
+/** S11 — Suscripción por QR: comparativa, pasos (plan, QR, comprobante) y canje de código. */
 export function PaginaSuscripcion() {
   const cliente = useQueryClient();
   const router = useRouter();
@@ -99,16 +101,23 @@ export function PaginaSuscripcion() {
 
   if (estado.data.plan_estado === "activo") {
     return (
-      <div className="mx-auto max-w-xl space-y-4 rounded-tarjeta bg-card p-6 text-center shadow-md">
-        <h1 className="text-2xl font-extrabold">Tu plan Pro está activo</h1>
-        <p>
-          Plan <strong>{estado.data.plan_nombre ?? "Pro"}</strong>
-          {estado.data.fin && <> · vence el {formatoFecha(estado.data.fin)}</>}
-        </p>
-        <Button asChild>
+      <section
+        aria-labelledby="plan-activo"
+        className="mx-auto flex w-full max-w-[768px] flex-col gap-gutter-md rounded-tarjeta border-2 border-exito bg-exito-superficie p-gutter-lg md:flex-row md:items-center md:justify-between"
+      >
+        <div className="flex flex-col gap-0.5">
+          <h1 id="plan-activo" className="text-headline-md-mobile md:text-headline-md">
+            Tu plan Pro está activo
+          </h1>
+          <p className="text-body-md-mobile text-muted-foreground md:text-body-md">
+            Plan {estado.data.plan_nombre ?? "Pro"}
+            {estado.data.fin && <> · vence el {formatoFecha(estado.data.fin)}</>}
+          </p>
+        </div>
+        <Button asChild variant="principal" className="shrink-0">
           <Link href="/para-ti">Seguir practicando</Link>
         </Button>
-      </div>
+      </section>
     );
   }
 
@@ -118,114 +127,143 @@ export function PaginaSuscripcion() {
   const codigoLimpio = codigo.trim().toUpperCase();
 
   return (
-    <div className="mx-auto max-w-3xl space-y-8">
-      <header className="space-y-2 text-center">
-        <h1 className="text-2xl font-extrabold md:text-3xl">Desbloquea las +5,000 preguntas de Derecho UMSS</h1>
-        <p className="text-muted-foreground">Paga con QR, envíanos tu comprobante y activamos tu plan.</p>
+    <div className="mx-auto flex w-full max-w-[768px] flex-col gap-gutter-lg">
+      <header className="flex flex-col gap-gutter-xs">
+        <h1 className="text-headline-lg-mobile tracking-tight md:text-headline-lg">Desbloquea las +5,000 preguntas de Derecho UMSS</h1>
+        <p className="text-body-md-mobile text-muted-foreground md:text-body-md">Paga con QR, envíanos tu comprobante y activamos tu plan.</p>
       </header>
 
-      <table className="w-full overflow-hidden rounded-xl border bg-card text-sm">
-        <caption className="sr-only">Comparativa de planes</caption>
-        <thead className="bg-muted">
-          <tr>
-            <th scope="col" className="p-3 text-left font-semibold" />
-            <th scope="col" className="p-3 font-semibold">Gratis</th>
-            <th scope="col" className="p-3 font-semibold text-primary">Completo</th>
-          </tr>
-        </thead>
-        <tbody>
-          {COMPARATIVA.map(([fila, gratis, completo]) => (
-            <tr key={fila} className="border-t">
-              <th scope="row" className="p-3 text-left font-medium">{fila}</th>
-              <td className="p-3 text-center"><Celda valor={gratis} /></td>
-              <td className="p-3 text-center font-semibold"><Celda valor={completo} /></td>
+      <Tarjeta className="overflow-hidden">
+        <h2 id="comparativa" className="border-b border-border p-gutter-md text-headline-md-mobile md:text-headline-md">
+          Comparativa de planes
+        </h2>
+        <table aria-labelledby="comparativa" className="w-full border-collapse text-left">
+          <thead>
+            <tr className="border-b border-border text-label-sm text-muted-foreground">
+              <th scope="col" className="p-gutter-sm md:p-gutter-md">Beneficio</th>
+              <th scope="col" className="p-gutter-sm text-center md:p-gutter-md">Gratis</th>
+              <th scope="col" className="border-x border-primary/30 bg-hero p-gutter-sm text-center text-primario-texto md:p-gutter-md">
+                Completo
+              </th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody className="divide-y divide-border text-body-md-mobile md:text-body-md">
+            {COMPARATIVA.map(([fila, gratis, completo]) => (
+              <tr key={fila}>
+                <th scope="row" className="p-gutter-sm font-normal md:p-gutter-md">{fila}</th>
+                <td className="p-gutter-sm text-center text-label-sm text-muted-foreground md:p-gutter-md"><Celda valor={gratis} /></td>
+                <td className="border-x border-primary/30 bg-hero/50 p-gutter-sm text-center text-label-sm font-semibold text-primario-texto md:p-gutter-md">
+                  <Celda valor={completo} />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Tarjeta>
 
-      <fieldset className="space-y-3">
-        <legend className="mb-2 font-bold">1. Elige tu plan</legend>
-        <div className="grid gap-3 md:grid-cols-3">
-          {lista.map((p) => (
-            <label
-              key={p.id}
-              className={cn(
-                "relative flex cursor-pointer flex-col gap-1 rounded-xl border-2 bg-card p-4",
-                planId === p.id ? "border-primary" : "border-border",
-              )}
-            >
-              {recomendado?.id === p.id && (
-                <span className="absolute -top-3 right-3 rounded-full bg-naranja px-2 py-0.5 text-xs font-bold text-white">Recomendado</span>
-              )}
-              <span className="flex items-center gap-2">
-                <input type="radio" name="plan" value={p.id} checked={planId === p.id} onChange={() => setPlanId(p.id)} />
-                <span className="font-bold">{p.nombre}</span>
-              </span>
-              <span className="text-2xl font-extrabold">{formatoBs(p.monto_bs)}</span>
-              <span className="text-sm text-muted-foreground">{p.duracion_dias} días de acceso</span>
-              {p.descripcion && <span className="text-sm">{p.descripcion}</span>}
-            </label>
-          ))}
+      <Tarjeta className="flex flex-col gap-gutter-sm p-gutter-md shadow-elevada md:p-gutter-lg">
+        <h2 id="paso-plan" className="text-headline-md-mobile md:text-headline-md">1. Elige tu plan</h2>
+        <div role="radiogroup" aria-labelledby="paso-plan" className="flex flex-col gap-gutter-sm">
+          {lista.map((p) => {
+            const activo = planId === p.id;
+            return (
+              <label
+                key={p.id}
+                className={cn(
+                  "relative flex cursor-pointer items-center justify-between gap-gutter-md rounded-tarjeta border-2 p-gutter-md transition-colors has-focus-visible:ring-2 has-focus-visible:ring-primary",
+                  activo ? "border-primary bg-hero" : "border-border bg-card hover:border-primary/50",
+                )}
+              >
+                {recomendado?.id === p.id && (
+                  <span className="absolute -top-3 right-gutter-md rounded-chip bg-naranja px-2 py-0.5 text-label-xs text-white">Recomendado</span>
+                )}
+                <span className="flex items-center gap-gutter-sm">
+                  <input
+                    type="radio"
+                    name="plan"
+                    value={p.id}
+                    checked={activo}
+                    onChange={() => setPlanId(p.id)}
+                    className="size-5 accent-primary"
+                  />
+                  <span className="flex flex-col">
+                    <span className="text-title-md-mobile md:text-title-md">Plan {p.nombre}</span>
+                    <span className="text-label-sm text-muted-foreground">{p.duracion_dias} días de acceso</span>
+                    {p.descripcion && <span className="text-label-sm">{p.descripcion}</span>}
+                  </span>
+                </span>
+                <span className="shrink-0 text-headline-md-mobile text-primario-texto tabular-nums md:text-headline-lg">{formatoBs(p.monto_bs)}</span>
+              </label>
+            );
+          })}
         </div>
-      </fieldset>
+      </Tarjeta>
 
-      <section className="space-y-3">
-        <h2 className="font-bold">2. Paga con QR</h2>
-        <div className="flex flex-col items-center gap-3 rounded-xl border bg-card p-5">
+      <Tarjeta className="flex flex-col items-center gap-gutter-md p-gutter-md shadow-elevada md:p-gutter-lg">
+        <h2 className="w-full text-headline-md-mobile md:text-headline-md">2. Paga con QR</h2>
+        {/* Siempre blanco, también en Grafito: los escáneres leen mejor el QR sobre fondo claro. */}
+        <div data-marco-qr className="flex size-60 items-center justify-center rounded-tarjeta border-2 border-primary bg-white p-4 shadow-elevada">
           {/* eslint-disable-next-line @next/next/no-img-element -- URL externa configurable por el admin */}
-          <img src={planes.data.qr_image_url} alt="Código QR de pago" className="size-56 object-contain" />
-          <a href={planes.data.qr_image_url} download target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-primary underline-offset-2 hover:underline">
+          <img src={planes.data.qr_image_url} alt="Código QR de pago" className="size-full object-contain" />
+        </div>
+        <Button asChild variant="secundario">
+          <a href={planes.data.qr_image_url} download target="_blank" rel="noopener noreferrer">
+            <Download aria-hidden />
             Descargar QR
           </a>
-        </div>
-      </section>
+        </Button>
+      </Tarjeta>
 
-      <section className="space-y-3">
-        <h2 className="font-bold">3. Envía tu comprobante</h2>
+      <Tarjeta className="flex flex-col gap-gutter-sm p-gutter-md shadow-elevada md:p-gutter-lg">
+        <h2 className="text-headline-md-mobile md:text-headline-md">3. Envía tu comprobante</h2>
         <Button
-          size="lg"
-          className="w-full bg-exito text-white hover:bg-exito/90"
+          size="cta"
+          className="whitespace-normal bg-exito px-gutter-md text-center text-white hover:bg-exito/90"
           disabled={!elegido || !perfil.data || solicitar.isPending}
           onClick={() => elegido && solicitar.mutate(elegido)}
         >
-          {solicitar.isPending ? "Registrando…" : "Registrar solicitud y enviar por WhatsApp"}
+          <MessageCircle aria-hidden />
+          <span>{solicitar.isPending ? "Registrando…" : "Registrar solicitud y enviar por WhatsApp"}</span>
         </Button>
-        {solicitar.error && <p role="alert" className="text-destructive">{mensajeDeError(solicitar.error)}</p>}
+        {solicitar.error && <p role="alert" className="text-label-sm text-error">{mensajeDeError(solicitar.error)}</p>}
         {urlEnviada && (
-          <p role="status" className="text-sm">
+          <p role="status" className="text-label-sm">
             Registramos tu solicitud. Si WhatsApp no se abrió,{" "}
-            <a href={urlEnviada} target="_blank" rel="noopener noreferrer" className="font-semibold text-primary underline">
+            <a href={urlEnviada} target="_blank" rel="noopener noreferrer" className="font-semibold text-primario-texto underline">
               ábrelo aquí
             </a>
             . Activaremos tu plan al verificar el pago.
           </p>
         )}
-      </section>
+      </Tarjeta>
 
-      <form
-        className="space-y-2 border-t pt-6"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (codigoLimpio && !canjear.isPending) canjear.mutate(codigoLimpio);
-        }}
-      >
-        <Label htmlFor="codigo">¿Ya tienes código de activación?</Label>
-        <div className="flex gap-2">
-          <Input
-            id="codigo"
-            value={codigo}
-            onChange={(e) => setCodigo(e.target.value)}
-            autoComplete="off"
-            placeholder="APP-XXXXXXXX"
-            className="max-w-xs uppercase"
-          />
-          <Button type="submit" disabled={!codigoLimpio || canjear.isPending}>
-            {canjear.isPending ? "Activando…" : "Activar"}
-          </Button>
-        </div>
-        {canjear.error && <p role="alert" className="text-destructive">{mensajeDeError(canjear.error)}</p>}
-      </form>
+      <Tarjeta className="p-gutter-md md:p-gutter-lg">
+        <form
+          className="flex flex-col gap-gutter-sm"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (codigoLimpio && !canjear.isPending) canjear.mutate(codigoLimpio);
+          }}
+        >
+          <Label htmlFor="codigo" className="text-headline-md-mobile md:text-headline-md">
+            ¿Ya tienes código de activación?
+          </Label>
+          <div className="flex gap-gutter-sm">
+            <Input
+              id="codigo"
+              value={codigo}
+              onChange={(e) => setCodigo(e.target.value)}
+              autoComplete="off"
+              placeholder="APP-XXXXXXXX"
+              className="min-h-12 flex-1 font-mono uppercase"
+            />
+            <Button type="submit" variant="principal" disabled={!codigoLimpio || canjear.isPending}>
+              {canjear.isPending ? "Activando…" : "Activar"}
+            </Button>
+          </div>
+          {canjear.error && <p role="alert" className="text-label-sm text-error">{mensajeDeError(canjear.error)}</p>}
+        </form>
+      </Tarjeta>
     </div>
   );
 }
