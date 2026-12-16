@@ -119,6 +119,34 @@ describe("reproductor", () => {
     );
   });
 
+  test("barra_oscura_con_titulo_reloj_tema_y_progreso", async () => {
+    const { usuario } = renderizar(<ReproductorEvaluacion preguntas={preguntas} onEnviar={vi.fn()} />);
+    expect(screen.getByRole("heading", { level: 1, name: "Diagnóstico" })).toBeInTheDocument();
+    expect(screen.getByRole("timer")).toHaveTextContent("00:00:00");
+    expect(screen.getByRole("button", { name: /Cambiar a modo (oscuro|claro)/ })).toBeInTheDocument();
+    const progreso = screen.getByRole("progressbar", { name: "Progreso del diagnóstico" });
+    expect(progreso).toHaveAttribute("aria-valuenow", "50");
+    expect(screen.getByText("0 de 2 respondidas")).toHaveClass("tabular-nums");
+    await usuario.click(screen.getByRole("button", { name: /Sucre/ }));
+    expect(screen.getByText("1 de 2 respondidas")).toBeInTheDocument();
+  });
+
+  test("reloj_personalizado_reemplaza_al_cronometro", () => {
+    renderizar(<ReproductorEvaluacion preguntas={preguntas} onEnviar={vi.fn()} reloj={<span>RELOJ-SIMULACRO</span>} />);
+    expect(screen.getByText("RELOJ-SIMULACRO")).toBeInTheDocument();
+    expect(screen.queryByRole("timer")).not.toBeInTheDocument();
+  });
+
+  test("salir_pide_confirmacion_con_seguir_como_accion_principal", async () => {
+    const { usuario } = renderizar(<ReproductorEvaluacion preguntas={preguntas} onEnviar={vi.fn()} />);
+    await usuario.click(screen.getByRole("button", { name: "Salir" }));
+    const dialogo = await screen.findByRole("alertdialog", { name: "¿Salir del diagnóstico?" });
+    expect(within(dialogo).getByText("Tus respuestas no se guardarán. Puedes volver a empezar cuando quieras.")).toBeInTheDocument();
+    expect(within(dialogo).getByRole("button", { name: "Sí, salir" })).toHaveClass("text-error");
+    await usuario.click(within(dialogo).getByRole("button", { name: "Seguir respondiendo" }));
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  });
+
   test("atajos_A_D_seleccionan_opcion", async () => {
     const { usuario } = renderizar(<ReproductorEvaluacion preguntas={preguntas} onEnviar={vi.fn()} />);
     await usuario.keyboard("c");

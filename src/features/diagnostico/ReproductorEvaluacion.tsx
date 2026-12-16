@@ -1,8 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { LETRAS } from "@/components/BotonOpcion";
+import { BarraReproductor } from "@/components/BarraReproductor";
 import { Cronometro } from "@/components/Cronometro";
 import { TarjetaPregunta } from "@/components/TarjetaPregunta";
 import {
@@ -31,12 +32,15 @@ export function ReproductorEvaluacion({
   enviando = false,
   titulo = "Diagnóstico",
   rutaSalida = "/",
+  reloj,
 }: {
   preguntas: PreguntaEvaluacion[];
   onEnviar: (respuestas: Respuesta[], duracionSeg: number) => void;
   enviando?: boolean;
   titulo?: string;
   rutaSalida?: string;
+  /** Reloj de la barra; por defecto, tiempo transcurrido. El simulacro pasa su cuenta regresiva. */
+  reloj?: ReactNode;
 }) {
   const router = useRouter();
   const [indice, setIndice] = useState(0);
@@ -97,68 +101,80 @@ export function ReproductorEvaluacion({
 
   if (!pregunta) return null;
 
+  const porcentaje = Math.round(((indice + 1) / preguntas.length) * 100);
+
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-5">
-      <header className="flex items-center justify-between gap-3">
-        <Button variant="ghost" size="sm" onClick={() => setSaliendo(true)}>
-          ← Salir
-        </Button>
-        <p className="text-sm font-bold text-primary-dark">{titulo}</p>
-        <Cronometro inicio={inicio} />
-      </header>
+    <div className="flex min-h-dvh flex-col">
+      <BarraReproductor titulo={titulo} onSalir={() => setSaliendo(true)} reloj={reloj ?? <Cronometro inicio={inicio} />} />
 
-      <div className="space-y-2">
-        <div className="flex items-center justify-between text-xs font-bold tracking-wide text-muted-foreground">
-          <span>
-            PREGUNTA {indice + 1} / {preguntas.length}
-          </span>
-          <span>
-            {respondidas} de {preguntas.length} respondidas
-          </span>
-        </div>
-        <div className="h-2 overflow-hidden rounded-full bg-secondary" aria-hidden>
-          <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${((indice + 1) / preguntas.length) * 100}%` }} />
-        </div>
-      </div>
+      <main className="mx-auto flex w-full max-w-[720px] flex-1 flex-col gap-gutter-md px-page-margin pt-gutter-md pb-36 lg:gap-gutter-lg lg:px-0 lg:pt-gutter-xl lg:pb-section">
+        <section aria-label="Progreso de evaluación" className="flex flex-col gap-gutter-sm">
+          <div className="flex items-center justify-between gap-gutter-sm">
+            <span className="text-label-xs tracking-wider text-muted-foreground uppercase">
+              PREGUNTA {indice + 1} / {preguntas.length}
+            </span>
+            <span className="text-label-sm text-muted-foreground tabular-nums">
+              {respondidas} de {preguntas.length} respondidas
+            </span>
+          </div>
+          <div
+            role="progressbar"
+            aria-label={`Progreso del ${titulo.toLowerCase()}`}
+            aria-valuenow={porcentaje}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            className="h-2 w-full overflow-hidden rounded-full bg-secondary"
+          >
+            <div className="h-full rounded-full bg-primary transition-[width] duration-200 ease-entrada" style={{ width: `${porcentaje}%` }} />
+          </div>
+        </section>
 
-      <TarjetaPregunta
-        materia={pregunta.materia_nombre}
-        enunciado={pregunta.enunciado}
-        opciones={pregunta.opciones}
-        seleccion={elegidas[pregunta.id]}
-        onResponder={elegir}
-      />
-      <p className="hidden text-center text-xs text-muted-foreground sm:block">
-        Atajos: teclas A–{LETRAS[pregunta.opciones.length - 1]} para elegir, ← → para moverte.
-      </p>
-
-      <div className="flex items-center justify-between gap-3">
-        <Button variant="outline" disabled={indice === 0} onClick={() => setIndice((n) => n - 1)}>
-          Anterior
-        </Button>
-        {ultima ? (
-          <Button className="bg-naranja hover:bg-naranja/90" disabled={faltan > 0 || enviando} onClick={enviar}>
-            Enviar y finalizar
-          </Button>
-        ) : (
-          <Button onClick={() => setIndice((n) => n + 1)}>Siguiente</Button>
-        )}
-      </div>
-      {ultima && faltan > 0 && (
-        <p className="text-center text-sm text-muted-foreground">
-          Te {faltan === 1 ? "falta 1 pregunta" : `faltan ${faltan} preguntas`} por responder.
+        <TarjetaPregunta
+          materia={pregunta.materia_nombre}
+          enunciado={pregunta.enunciado}
+          opciones={pregunta.opciones}
+          seleccion={elegidas[pregunta.id]}
+          onResponder={elegir}
+        />
+        <p className="hidden text-center text-label-xs text-muted-foreground lg:block">
+          Atajos: teclas A–{LETRAS[pregunta.opciones.length - 1]} para elegir, ← → para moverte.
         </p>
-      )}
+
+        <div className="fixed inset-x-0 bottom-0 z-20 flex flex-col gap-gutter-xs border-t border-border bg-card px-page-margin py-gutter-sm shadow-elevada lg:static lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
+          {ultima && faltan > 0 && (
+            <p className="text-center text-label-sm text-muted-foreground">
+              Te {faltan === 1 ? "falta 1 pregunta" : `faltan ${faltan} preguntas`} por responder.
+            </p>
+          )}
+          <div className="flex items-center justify-between gap-gutter-sm lg:gap-gutter-md">
+            <Button variant="secundario" className="lg:px-gutter-xl" disabled={indice === 0} onClick={() => setIndice((n) => n - 1)}>
+              Anterior
+            </Button>
+            {ultima ? (
+              <Button variant="principal" className="flex-1 lg:flex-none lg:px-gutter-xl" disabled={faltan > 0 || enviando} onClick={enviar}>
+                Enviar y finalizar
+              </Button>
+            ) : (
+              <Button variant="principal" className="flex-1 lg:flex-none lg:px-gutter-xl" onClick={() => setIndice((n) => n + 1)}>
+                Siguiente
+              </Button>
+            )}
+          </div>
+        </div>
+      </main>
 
       <AlertDialog open={saliendo} onOpenChange={setSaliendo}>
-        <AlertDialogContent>
+        <AlertDialogContent className="rounded-hoja p-gutter-lg lg:p-gutter-xl">
           <AlertDialogHeader>
-            <AlertDialogTitle>¿Salir del {titulo.toLowerCase()}?</AlertDialogTitle>
-            <AlertDialogDescription>Tus respuestas no se guardarán. Puedes volver a empezar cuando quieras.</AlertDialogDescription>
+            <AlertDialogTitle className="text-headline-md-mobile lg:text-headline-md">¿Salir del {titulo.toLowerCase()}?</AlertDialogTitle>
+            <AlertDialogDescription className="text-body-md-mobile lg:text-body-md">
+              Tus respuestas no se guardarán. Puedes volver a empezar cuando quieras.
+            </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Seguir respondiendo</AlertDialogCancel>
+          <AlertDialogFooter className="flex-col-reverse gap-gutter-sm sm:flex-row sm:justify-end">
             <AlertDialogAction
+              variant="secundario"
+              className="border-error text-error hover:bg-error-superficie"
               onClick={() => {
                 terminado.current = true;
                 router.push(rutaSalida);
@@ -166,6 +182,7 @@ export function ReproductorEvaluacion({
             >
               Sí, salir
             </AlertDialogAction>
+            <AlertDialogCancel variant="principal">Seguir respondiendo</AlertDialogCancel>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

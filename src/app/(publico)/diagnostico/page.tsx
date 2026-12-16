@@ -4,8 +4,8 @@ export const metadata = { title: "Diagnóstico — Apprueba" };
 
 export default function Pagina() {
   return (
-    <main className="min-h-dvh bg-background px-4 py-6">
+    <div className="min-h-dvh bg-gradient-to-b from-hero via-background to-secondary">
       <PaginaDiagnostico />
-    </main>
+    </div>
   );
 }
