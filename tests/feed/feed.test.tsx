@@ -279,6 +279,60 @@ describe("feed Para ti", () => {
     expect(within(tarjeta1).queryByRole("button", { name: "Me costó" })).not.toBeInTheDocument();
     expect(within(tarjeta1).getByRole("button", { name: "Voltear" })).toBeInTheDocument();
   });
+
+  test("espacio_en_comentario_no_voltea_ni_responde", async () => {
+    nav.reset("/para-ti?filtro=flashcard");
+    const { peticiones } = prepararFeed([[tarjeta(1, { tipo: "flashcard", opciones: null, enunciado: "¿Qué es la usucapión?" }), ...lote(2, 9)]]);
+    server.use(
+      http.get(`${API}/v1/flashcards/p1/revelar`, () =>
+        HttpResponse.json({ pregunta_id: "p1", reverso: "Modo de adquirir por posesión", explicacion: "Art. 138 CC." }),
+      ),
+      http.get(`${API}/v1/preguntas/p1/comentarios`, () => HttpResponse.json({ total: 0, comentarios: [] })),
+    );
+    const { usuario } = renderizar(<Feed />);
+    await screen.findByText("¿Qué es la usucapión?");
+    await usuario.keyboard(" ");
+    expect(await within(tarjetaVisible(1)).findByText("Modo de adquirir por posesión")).toBeInTheDocument();
+    await usuario.click(within(tarjetaVisible(1)).getByRole("button", { name: "Comentarios" }));
+    const area = await screen.findByRole("textbox", { name: "Escribe un comentario" });
+    await usuario.click(area);
+    const antes = peticiones.length;
+    await usuario.keyboard(" a ");
+    expect(area).toHaveValue(" a ");
+    expect(peticiones.slice(antes).filter((p) => p.startsWith("POST") || p.includes("/revelar"))).toEqual([]);
+    // Con el panel modal abierto, el resto de la página queda aria-hidden.
+    const tarjeta1 = screen.getByRole("article", { name: "Pregunta 1", hidden: true });
+    expect(within(tarjeta1).getByText("Modo de adquirir por posesión")).toBeInTheDocument();
+  });
+
+  test("panel_comentarios_muestra_iniciales_y_se_cierra", async () => {
+    nav.reset("/para-ti");
+    prepararFeed([lote(1, 10)]);
+    server.use(
+      http.post(`${API}/v1/sesiones/responder`, () =>
+        HttpResponse.json({ pregunta_id: "p1", es_correcta: true, indice_correcto: 0, explicacion: "Bien." }),
+      ),
+      http.get(`${API}/v1/preguntas/p1/comentarios`, () =>
+        HttpResponse.json({
+          total: 1,
+          comentarios: [
+            { id: "c1", pregunta_id: "p1", autor_nombre: "Mateo Rojas", contenido: "Sucre es la capital.", reportes_count: 0, creado_en: "2026-12-15T14:32:00-04:00" },
+          ],
+        }),
+      ),
+    );
+    const { usuario } = renderizar(<Feed />);
+    await screen.findByText("Enunciado 1");
+    await usuario.click(within(tarjetaVisible(1)).getByRole("button", { name: /Uno 1/ }));
+    await usuario.click(await within(tarjetaVisible(1)).findByRole("button", { name: "Comentarios" }));
+    const panel = await screen.findByRole("dialog", { name: "Comentarios" });
+    expect(await within(panel).findByText("Sucre es la capital.")).toBeInTheDocument();
+    expect(within(panel).getByText("MR")).toBeInTheDocument();
+    expect(within(panel).getByText("0/300")).toBeInTheDocument();
+    expect(within(panel).getByRole("button", { name: "Publicar" })).toBeDisabled();
+    await usuario.click(within(panel).getByRole("button", { name: "Cerrar comentarios" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
 });
 
 function Sonda({ onA }: { onA: () => void }) {
