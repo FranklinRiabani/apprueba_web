@@ -4,16 +4,23 @@ import { Settings, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { Logo } from "@/components/marca/Logo";
+import { BotonTema } from "@/components/tema/BotonTema";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePerfil } from "@/features/perfil/usePerfil";
 import { resolverAcceso } from "@/lib/acceso";
 import { mensajeDeError } from "@/lib/api/errores";
-import { NavInferior, NavLateral } from "./NavEstudiante";
+import { EnlaceAdminLateral, NavInferior, NavLateral } from "./NavEstudiante";
 
-function Marca() {
+const ICONO_CROMO =
+  "flex size-12 items-center justify-center rounded-full text-white hover:bg-cromo-hover focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none";
+const ICONO_CLARO =
+  "flex size-12 items-center justify-center rounded-full border border-border bg-card text-foreground shadow-reposo hover:bg-muted focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none";
+
+function Marca({ className }: { className?: string }) {
   return (
-    <Link href="/inicio" className="text-xl font-extrabold text-white">
-      APP<span className="text-primary">rueba</span>
+    <Link href="/inicio" aria-label="Ir al inicio" className="inline-flex items-center">
+      <Logo sobreOscuro className={className} />
     </Link>
   );
 }
@@ -51,35 +58,40 @@ export function EnvolturaEstudiante({ children }: { children: React.ReactNode })
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[240px_1fr]">
-      <aside className="hidden bg-sidebar p-4 lg:block">
-        <div className="sticky top-4 space-y-6">
-          <div className="px-3">
-            <Marca />
+      <aside className="hidden bg-cromo p-gutter-md text-white lg:block">
+        <div className="sticky top-gutter-md flex min-h-[calc(100dvh-2rem)] flex-col justify-between gap-gutter-lg">
+          <div className="flex flex-col gap-gutter-lg">
+            <div className="px-2 py-2">
+              <Marca />
+            </div>
+            <NavLateral />
           </div>
-          <NavLateral esAdmin={perfil.es_admin} />
-          <Link
-            href="/ajustes"
-            className="flex min-h-11 items-center gap-3 rounded-boton px-3 text-sm font-medium text-white/80 hover:bg-sidebar-accent hover:text-white"
-          >
-            <Settings className="size-4" aria-hidden />
-            Ajustes
-          </Link>
+          {perfil.es_admin && <EnlaceAdminLateral />}
         </div>
       </aside>
-      <header className="flex items-center justify-between bg-sidebar px-4 py-3 lg:hidden">
-        <Marca />
-        <div className="flex items-center gap-1">
+      <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-cromo-borde bg-cromo px-page-margin text-white lg:hidden">
+        <Marca className="h-7" />
+        <div className="-mr-2 flex items-center">
+          <BotonTema className="hover:bg-cromo-hover" />
           {perfil.es_admin && (
-            <Link href="/admin" className="flex size-11 items-center justify-center text-white" aria-label="Panel admin">
+            <Link href="/admin" className={ICONO_CROMO} aria-label="Panel admin">
               <ShieldCheck className="size-5" aria-hidden />
             </Link>
           )}
-          <Link href="/ajustes" className="flex size-11 items-center justify-center text-white" aria-label="Ajustes">
+          <Link href="/ajustes" className={ICONO_CROMO} aria-label="Ajustes">
             <Settings className="size-5" aria-hidden />
           </Link>
         </div>
       </header>
-      <main className="min-w-0 p-4 pb-24 md:p-8 lg:pb-8">{children}</main>
+      <div className="min-w-0">
+        <header className="hidden h-16 items-center justify-end gap-3 px-gutter-xl lg:flex">
+          <BotonTema className="border border-border bg-card shadow-reposo hover:bg-muted [&_svg.text-primary]:text-cromo dark:[&_svg.text-primary]:text-primario-texto" />
+          <Link href="/ajustes" className={ICONO_CLARO} aria-label="Ajustes">
+            <Settings className="size-5" aria-hidden />
+          </Link>
+        </header>
+        <main className="min-w-0 p-page-margin pb-24 md:p-gutter-xl lg:pt-0 lg:pb-gutter-xl">{children}</main>
+      </div>
       <NavInferior />
     </div>
   );

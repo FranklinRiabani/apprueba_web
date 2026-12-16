@@ -76,6 +76,18 @@ describe("shell del estudiante", () => {
     expect((await screen.findAllByRole("link", { name: /Panel admin/ }))[0]).toHaveAttribute("href", "/admin");
   });
 
+  test("shell_muestra_boton_tema_y_marca_pagina_actual", async () => {
+    nav.reset("/para-ti");
+    prepararApi({ ...perfilBase, es_admin: false });
+    renderizar(<EnvolturaEstudiante>contenido</EnvolturaEstudiante>);
+    expect(await screen.findByText("contenido")).toBeInTheDocument();
+    expect((await screen.findAllByRole("button", { name: "Cambiar a modo oscuro" })).length).toBeGreaterThan(0);
+    const activos = screen.getAllByRole("link", { name: /Para ti/ });
+    activos.forEach((a) => expect(a).toHaveAttribute("aria-current", "page"));
+    screen.getAllByRole("link", { name: /Inicio/ }).forEach((a) => expect(a).not.toHaveAttribute("aria-current"));
+    expect(screen.getAllByAltText("APPrueba")[0]).toHaveClass("invert");
+  });
+
   test("sin_onboarding_redirige_a_onboarding", async () => {
     nav.reset("/inicio");
     prepararApi({ ...perfilBase, onboarding_completado: false });
