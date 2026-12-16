@@ -38,8 +38,13 @@ describe("componentes base", () => {
   it("logo_sobre_oscuro_invierte_wordmark", () => {
     const { rerender } = render(<Logo />);
     expect(screen.getByAltText("APPrueba")).not.toHaveClass("invert");
+    // En Grafito toda superficie es oscura: el wordmark se aclara también sin sobreOscuro.
+    expect(screen.getByAltText("APPrueba")).toHaveClass("dark:invert", "dark:grayscale", "dark:mix-blend-screen");
     rerender(<Logo sobreOscuro />);
     expect(screen.getByAltText("APPrueba")).toHaveClass("invert");
+    // El PNG trae relleno blanco opaco: invertir y mezclar en "screen" deja el relleno transparente.
+    expect(screen.getByAltText("APPrueba")).toHaveClass("invert", "grayscale", "mix-blend-screen");
+    expect(screen.getByAltText("APPrueba")).not.toHaveClass("brightness-0");
   });
 
   it("boton_icono_mide_48px", () => {

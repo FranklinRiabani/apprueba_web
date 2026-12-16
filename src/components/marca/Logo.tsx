@@ -3,8 +3,15 @@ import { cn } from "@/lib/utils";
 
 /**
  * Marca APPrueba (archivos locales en /public/marca). `completo` es el wordmark;
- * `icono` es el isotipo verde. Sobre fondos oscuros el wordmark se vuelve blanco.
+ * `icono` es el isotipo verde. Sobre fondos oscuros (o en Grafito) el wordmark se vuelve blanco.
  */
+/**
+ * El PNG trae trazo negro sobre relleno blanco opaco: invertir lo deja blanco sobre negro y
+ * la mezcla "screen" vuelve transparente el negro (con `brightness-0` el relleno quedaba
+ * como una mancha blanca).
+ */
+const INVERTIDO = "invert grayscale mix-blend-screen";
+
 export function Logo({
   variante = "completo",
   sobreOscuro = false,
@@ -32,7 +39,11 @@ export function Logo({
       width={1004}
       height={300}
       priority
-      className={cn("h-8 w-auto object-contain", sobreOscuro && "brightness-0 invert", className)}
+      className={cn(
+        "h-8 w-auto object-contain",
+        sobreOscuro ? INVERTIDO : "dark:invert dark:grayscale dark:mix-blend-screen",
+        className,
+      )}
     />
   );
 }
