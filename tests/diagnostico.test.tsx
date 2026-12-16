@@ -226,6 +226,37 @@ describe("resultado", () => {
     expect(screen.getByRole("link", { name: "Terminar" })).toHaveAttribute("href", "/");
   });
 
+  test("veredicto_resume_aciertos_porcentaje_y_refuerzo", () => {
+    const base = resultado(50);
+    almacen.guardarSesion("resultadoDiagnostico", {
+      ...base,
+      total: 3,
+      detalle: [...base.detalle, { ...base.detalle[1], pregunta_id: "q3", enunciado: "¿Sin tiempo?", opcion_elegida: null }],
+    });
+    renderizar(<PaginaResultado />);
+    const tarjeta = screen.getByRole("region", { name: "Veredicto" });
+    expect(within(tarjeta).getByText("50% de acierto")).toHaveClass("tabular-nums");
+    expect(within(tarjeta).getByLabelText("Correctas: 1")).toBeInTheDocument();
+    expect(within(tarjeta).getByLabelText("Incorrectas: 1")).toBeInTheDocument();
+    expect(within(tarjeta).getByLabelText("Sin responder: 1")).toBeInTheDocument();
+    expect(within(tarjeta).getByText(/Te sugerimos reforzar/)).toHaveTextContent("Te sugerimos reforzar: Civil y Constitución.");
+    expect(screen.getByRole("button", { name: /Cambiar a modo (oscuro|claro)/ })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "APPrueba" })).toBeInTheDocument();
+  });
+
+  test("filtro_por_revisar_muestra_solo_las_que_fallaste", async () => {
+    almacen.guardarSesion("resultadoDiagnostico", resultado(50));
+    const { usuario } = renderizar(<PaginaResultado />);
+    const lista = screen.getByRole("list", { name: "Revisión de respuestas" });
+    expect(within(lista).getAllByRole("listitem")).toHaveLength(2);
+    await usuario.click(screen.getByRole("tab", { name: "Por revisar (1)" }));
+    expect(screen.getByRole("tab", { name: "Por revisar (1)" })).toHaveAttribute("aria-selected", "true");
+    expect(within(lista).getAllByRole("listitem")).toHaveLength(1);
+    expect(within(lista).getByText("2. ¿Mayoría de edad?")).toBeInTheDocument();
+    await usuario.click(screen.getByRole("tab", { name: "Correctas (1)" }));
+    expect(within(lista).getByText("1. ¿Capital de Bolivia?")).toBeInTheDocument();
+  });
+
   test("sin_resultado_redirige_al_inicio", async () => {
     renderizar(<PaginaResultado />);
     await waitFor(() => expect(nav.replace).toHaveBeenCalledWith("/"));
