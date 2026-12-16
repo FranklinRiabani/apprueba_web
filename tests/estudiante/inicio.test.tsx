@@ -48,6 +48,33 @@ describe("inicio", () => {
     expect(screen.getByRole("link", { name: "Abrir feed de hoy" })).toHaveAttribute("href", "/para-ti");
     expect(screen.getByRole("link", { name: /Repasar errores/ })).toHaveAttribute("href", "/para-ti?filtro=errores");
     expect(screen.getByRole("link", { name: /Hazte Pro/ })).toHaveAttribute("href", "/suscripcion");
+    expect(screen.getByText("40%")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Accesos rápidos" })).toBeInTheDocument();
+    expect(screen.getByText("Meta diaria")).toBeInTheDocument();
+  });
+
+  test("inicio_cargando_muestra_esqueleto_de_sesion", async () => {
+    server.use(
+      http.get(`${API}/v1/perfil`, () => HttpResponse.json(perfilBase)),
+      http.get(`${API}/v1/estadisticas`, () => new Promise(() => {})),
+    );
+    renderizar(<PaginaInicio />);
+    expect(await screen.findByLabelText("Cargando sesión recomendada")).toHaveAttribute("aria-busy", "true");
+  });
+
+  test("inicio_error_muestra_mensaje_amable_y_reintenta", async () => {
+    let llamadas = 0;
+    server.use(
+      http.get(`${API}/v1/perfil`, () => {
+        llamadas += 1;
+        return llamadas === 1 ? HttpResponse.json({ detail: "boom" }, { status: 500 }) : HttpResponse.json(perfilBase);
+      }),
+      http.get(`${API}/v1/estadisticas`, () => HttpResponse.json(estadisticas)),
+    );
+    renderizar(<PaginaInicio />);
+    expect(await screen.findByText("No pudimos cargar tu perfil.")).toBeInTheDocument();
+    screen.getByRole("button", { name: "Intentar de nuevo" }).click();
+    expect(await screen.findByText("6 / 15")).toBeInTheDocument();
   });
 
   test("inicio_muestra_pro_con_fecha", async () => {
