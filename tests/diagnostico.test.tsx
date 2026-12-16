@@ -70,6 +70,14 @@ describe("landing", () => {
     expect(await screen.findByRole("link", { name: "Ir a mi estudio" })).toHaveAttribute("href", "/inicio");
   });
 
+  test("aviso_de_error_de_login_usa_superficie_de_error", () => {
+    nav.reset("/?error=login");
+    renderizar(<Landing />);
+    const aviso = screen.getByRole("status");
+    expect(aviso).toHaveTextContent("No pudimos iniciar sesión. Intenta de nuevo.");
+    expect(aviso).toHaveAttribute("data-tipo", "error");
+  });
+
   test("cabecera_con_logo_tema_y_resumen_de_contenido", async () => {
     server.use(
       http.get(`${API}/v1/materias`, () =>

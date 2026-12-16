@@ -1,7 +1,19 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, BookOpen, Building2, CheckCircle2, Gavel, GraduationCap, Info, Landmark, Layers, Scale } from "lucide-react";
+import {
+  AlertCircle,
+  ArrowRight,
+  BookOpen,
+  Building2,
+  CheckCircle2,
+  Clock,
+  Gavel,
+  GraduationCap,
+  Landmark,
+  Layers,
+  Scale,
+} from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Logo } from "@/components/marca/Logo";
@@ -11,10 +23,12 @@ import { BotonGoogle } from "@/features/perfil/BotonGoogle";
 import { useSesion } from "@/features/perfil/usePerfil";
 import { api, desenvolver } from "@/lib/api/cliente";
 import { formatoEntero } from "@/lib/formato";
+import { cn } from "@/lib/utils";
 
-const AVISOS: Record<string, string> = {
-  expirada: "Tu sesión expiró, vuelve a ingresar con Google",
-};
+type Aviso = { texto: string; tipo: "error" | "aviso" };
+
+const AVISO_EXPIRADA: Aviso = { texto: "Tu sesión expiró, vuelve a ingresar con Google", tipo: "aviso" };
+const AVISO_ERROR_LOGIN: Aviso = { texto: "No pudimos iniciar sesión. Intenta de nuevo.", tipo: "error" };
 
 /** Íconos de las tarjetas de materia, en el orden del diseño de Stitch. */
 const ICONOS_MATERIA = [Scale, Gavel, Landmark, GraduationCap, Building2];
@@ -26,7 +40,7 @@ export function Landing() {
   const params = useSearchParams();
   const { sesion } = useSesion();
   const aviso =
-    AVISOS[params.get("sesion") ?? ""] ?? (params.get("error") === "login" ? "No pudimos iniciar sesión. Intenta de nuevo." : null);
+    params.get("sesion") === "expirada" ? AVISO_EXPIRADA : params.get("error") === "login" ? AVISO_ERROR_LOGIN : null;
   const materias = useQuery({
     queryKey: ["materias"],
     queryFn: async () => desenvolver(await api.GET("/v1/materias")),
@@ -59,10 +73,18 @@ export function Landing() {
           <div className="mx-auto w-full max-w-[1120px] px-page-margin pt-gutter-sm lg:px-gutter-lg">
             <p
               role="status"
-              className="flex items-center gap-gutter-sm rounded-tarjeta border border-naranja/30 bg-naranja-superficie p-gutter-md text-label-sm text-foreground"
+              data-tipo={aviso.tipo}
+              className={cn(
+                "flex items-center gap-gutter-sm rounded-tarjeta border p-gutter-md text-label-sm font-normal text-foreground",
+                aviso.tipo === "error" ? "border-error/30 bg-error-superficie" : "border-naranja/40 bg-naranja-superficie",
+              )}
             >
-              <Info className="size-5 shrink-0 text-naranja" aria-hidden />
-              {aviso}
+              {aviso.tipo === "error" ? (
+                <AlertCircle className="size-5 shrink-0 text-error" aria-hidden />
+              ) : (
+                <Clock className="size-5 shrink-0 text-naranja" aria-hidden />
+              )}
+              {aviso.texto}
             </p>
           </div>
         )}
