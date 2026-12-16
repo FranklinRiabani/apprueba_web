@@ -9,7 +9,7 @@ vi.mock("@/lib/supabase/navegador", () => mockSupabase());
 
 import { SelectorSimulacro } from "@/features/simulacro/SelectorSimulacro";
 import { SesionSimulacro } from "@/features/simulacro/SesionSimulacro";
-import { CLAVE_SESION_SIMULACRO } from "@/features/simulacro/useSimulacro";
+import { CLAVE_SESION_SIMULACRO, minutosSimulacro } from "@/features/simulacro/useSimulacro";
 import { almacen } from "@/lib/almacen";
 
 const materias = [
@@ -60,10 +60,23 @@ describe("simulacro", () => {
     expect(await screen.findByRole("checkbox", { name: "Civil" })).toBeChecked();
     await usuario.click(screen.getByRole("checkbox", { name: "Constitución" }));
     await usuario.click(screen.getByRole("radio", { name: /25/ }));
+    expect(screen.getByText("25 preguntas")).toBeInTheDocument();
+    expect(screen.getByText("30 minutos")).toBeInTheDocument();
+    expect(screen.getByText("1 de 2")).toBeInTheDocument();
+    const antes = Date.now();
     await usuario.click(screen.getByRole("button", { name: "Iniciar simulacro" }));
     await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/simulacro/sesion"));
     expect(cuerpos).toEqual([{ modo: "simulacro", cantidad: 25, materia_ids: ["umss-der-civil"] }]);
-    expect(almacen.leerSesion(CLAVE_SESION_SIMULACRO)).toMatchObject({ preguntas });
+    const guardada = almacen.leerSesion<{ fin_en: number }>(CLAVE_SESION_SIMULACRO);
+    expect(guardada).toMatchObject({ preguntas });
+    expect(guardada!.fin_en).toBeGreaterThanOrEqual(antes + 30 * 60_000);
+    expect(guardada!.fin_en).toBeLessThanOrEqual(Date.now() + 30 * 60_000);
+  });
+
+  test("minutos_simulacro", () => {
+    expect(minutosSimulacro(10)).toBe(12);
+    expect(minutosSimulacro(15)).toBe(18);
+    expect(minutosSimulacro(25)).toBe(30);
   });
 
   test("sin_feedback_durante_la_sesion", async () => {

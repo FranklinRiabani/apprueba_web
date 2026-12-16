@@ -9,10 +9,17 @@ import type { components } from "@/lib/api/esquema";
 import { esLimiteFreemium, mensajeDeError } from "@/lib/api/errores";
 
 export type SesionPractica = components["schemas"]["PracticaResponse"];
+/** Sesión guardada para `/simulacro/sesion`: `fin_en` (epoch ms) sobrevive a recargar la página. */
+export type SesionSimulacroGuardada = SesionPractica & { fin_en?: number };
 export type PayloadSimulacro = components["schemas"]["FinalizarSesionRequest"];
 export type ResultadoSimulacro = components["schemas"]["FinalizarSesionResponse"] & { duracion_seg: number | null };
 
 export const CANTIDADES_SIMULACRO = [10, 15, 25] as const;
+
+/** Minutos del simulacro: 1,2 min por pregunta (10 → 12, 15 → 18, 25 → 30). */
+export function minutosSimulacro(cantidad: number): number {
+  return Math.round(cantidad * 1.2);
+}
 export const CLAVE_SESION_SIMULACRO = "sesionSimulacro";
 export const CLAVE_INTENTO_SIMULACRO = "simulacro";
 export const CLAVE_RESULTADO_SIMULACRO = "resultadoSimulacro";
@@ -39,7 +46,8 @@ export function useIniciarSimulacro() {
         return;
       }
       almacen.borrarIntentoPendiente(CLAVE_INTENTO_SIMULACRO);
-      almacen.guardarSesion(CLAVE_SESION_SIMULACRO, sesion);
+      const guardada: SesionSimulacroGuardada = { ...sesion, fin_en: Date.now() + minutosSimulacro(cantidad) * 60_000 };
+      almacen.guardarSesion(CLAVE_SESION_SIMULACRO, guardada);
       router.push("/simulacro/sesion");
     } catch (e) {
       if (esLimiteFreemium(e)) setLimite(true);

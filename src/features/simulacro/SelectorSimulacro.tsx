@@ -1,23 +1,33 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { ArrowRight, BookOpen, ListChecks, Sparkles, Timer } from "lucide-react";
 import { useEffect, useState } from "react";
 import { DialogoLimiteFreemium } from "@/components/DialogoLimiteFreemium";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { consultaMaterias } from "@/features/perfil/useActualizarPerfil";
 import { usePerfil } from "@/features/perfil/usePerfil";
 import { mensajeDeError } from "@/lib/api/errores";
-import { CANTIDADES_SIMULACRO, useIniciarSimulacro } from "./useSimulacro";
+import { cn } from "@/lib/utils";
+import { CANTIDADES_SIMULACRO, minutosSimulacro, useIniciarSimulacro } from "./useSimulacro";
 
+const ETIQUETA_CANTIDAD: Record<(typeof CANTIDADES_SIMULACRO)[number], string> = {
+  10: "Rápido",
+  15: "Recomendado",
+  25: "Completo",
+};
+
+const TARJETA_OPCION =
+  "rounded-tarjeta border border-border bg-card shadow-reposo transition-colors hover:border-primary/50 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary";
+
+/** S9 — Selector del simulacro: cantidad (con minutos), materias y resumen antes de empezar. */
 export function SelectorSimulacro() {
   const materias = useQuery(consultaMaterias());
   const perfil = usePerfil();
   const { iniciar, iniciando, error, limite, cerrarLimite } = useIniciarSimulacro();
   const [elegidas, setElegidas] = useState<string[] | null>(null);
-  const [cantidad, setCantidad] = useState<number>(10);
+  const [cantidad, setCantidad] = useState<number>(15);
 
   // Por defecto: las materias objetivo del perfil, o todas si no eligió ninguna.
   useEffect(() => {
@@ -26,6 +36,10 @@ export function SelectorSimulacro() {
     const objetivo = perfil.data.materias_objetivo.filter((id) => ids.includes(id));
     setElegidas((previo) => previo ?? (objetivo.length ? objetivo : ids));
   }, [materias.data, perfil.data]);
+
+  const lista = materias.data?.materias ?? [];
+  const todasMarcadas = !!elegidas && lista.length > 0 && elegidas.length === lista.length;
+  const minutos = minutosSimulacro(cantidad);
 
   function alternar(id: string, marcada: boolean) {
     setElegidas((previo) => {
@@ -42,58 +56,162 @@ export function SelectorSimulacro() {
   }
 
   return (
-    <form onSubmit={enviar} className="mx-auto max-w-xl space-y-8">
-      <div className="space-y-2">
-        <h1 className="text-2xl font-extrabold">Simulacro</h1>
-        <p className="text-muted-foreground">
-          Practica como en el examen: con cronómetro y sin ver las respuestas hasta el final.
+    <form onSubmit={enviar} className="mx-auto flex w-full max-w-[1040px] flex-col gap-gutter-lg">
+      <header className="flex flex-col gap-1">
+        <span className="hidden items-center gap-1.5 text-label-xs tracking-wider text-primario-texto uppercase lg:inline-flex">
+          <span className="size-1.5 rounded-full bg-primary" aria-hidden />
+          Modo examen UMSS
+        </span>
+        <h1 className="text-headline-lg-mobile tracking-tight lg:text-headline-lg">
+          <span className="lg:hidden">Simulacro</span>
+          <span className="hidden lg:inline">Configura tu simulacro</span>
+        </h1>
+        <p className="text-body-md-mobile text-muted-foreground lg:text-body-md">
+          Pon a prueba tu ritmo con tiempo real. Verás las respuestas al final.
         </p>
-      </div>
+      </header>
 
-      <fieldset className="space-y-3">
-        <legend className="mb-2 font-semibold">Materias</legend>
-        {(materias.isLoading || perfil.isLoading) && <Skeleton className="h-32 w-full" />}
-        {materias.error && <p role="alert">{mensajeDeError(materias.error)}</p>}
-        {elegidas &&
-          materias.data?.materias.map((m) => (
-            <div key={m.id} className="flex min-h-11 items-center gap-3">
-              <Checkbox
-                id={`sim-${m.id}`}
-                checked={elegidas.includes(m.id)}
-                onCheckedChange={(v) => alternar(m.id, v === true)}
-              />
-              <Label htmlFor={`sim-${m.id}`}>{m.nombre}</Label>
+      <div className="grid items-start gap-gutter-lg lg:grid-cols-12">
+        <div className="flex flex-col gap-gutter-lg lg:col-span-7">
+          <fieldset className="flex flex-col gap-gutter-sm">
+            <legend className="mb-gutter-sm text-headline-md-mobile lg:text-headline-md">Cantidad de preguntas</legend>
+            <div className="grid grid-cols-3 gap-gutter-sm lg:gap-gutter-md">
+              {CANTIDADES_SIMULACRO.map((n) => (
+                <label
+                  key={n}
+                  className={cn(
+                    TARJETA_OPCION,
+                    "flex min-h-20 cursor-pointer flex-col items-center justify-center gap-0.5 p-gutter-sm has-[:checked]:border-2 has-[:checked]:border-primary has-[:checked]:bg-hero lg:min-h-[104px] lg:items-start lg:justify-between lg:p-gutter-md dark:has-[:checked]:bg-primary/15",
+                  )}
+                >
+                  <input
+                    type="radio"
+                    name="cantidad"
+                    value={n}
+                    checked={cantidad === n}
+                    onChange={() => setCantidad(n)}
+                    className="sr-only"
+                  />
+                  <span className="hidden text-label-xs tracking-wider text-muted-foreground uppercase lg:block">
+                    {ETIQUETA_CANTIDAD[n]}
+                  </span>
+                  <span className="flex flex-col items-center lg:items-start">
+                    <span className="text-headline-lg-mobile tabular-nums lg:text-headline-lg">{n}</span>
+                    <span className="text-label-xs text-muted-foreground lg:hidden">preguntas</span>
+                    <span className="text-label-xs text-muted-foreground tabular-nums lg:text-label-sm">
+                      ~{minutosSimulacro(n)} min
+                    </span>
+                  </span>
+                </label>
+              ))}
             </div>
-          ))}
-        {elegidas?.length === 0 && <p className="text-sm text-naranja">Elige al menos una materia.</p>}
-      </fieldset>
+          </fieldset>
 
-      <fieldset className="space-y-3">
-        <legend className="mb-2 font-semibold">Cantidad de preguntas</legend>
-        <div className="flex flex-wrap gap-3">
-          {CANTIDADES_SIMULACRO.map((n) => (
-            <label
-              key={n}
-              className="flex min-h-11 cursor-pointer items-center gap-2 rounded-boton border px-4 has-[:checked]:border-primary has-[:checked]:bg-primary/10"
-            >
-              <input type="radio" name="cantidad" value={n} checked={cantidad === n} onChange={() => setCantidad(n)} />
-              {n} preguntas
-            </label>
-          ))}
+          <fieldset className="flex flex-col gap-gutter-sm">
+            <div className="mb-gutter-sm flex items-center justify-between gap-gutter-sm">
+              <legend className="text-headline-md-mobile lg:text-headline-md">Materias</legend>
+              {elegidas && lista.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => setElegidas(todasMarcadas ? [] : lista.map((m) => m.id))}
+                  className="min-h-12 px-2 text-label-sm font-semibold text-primario-texto hover:underline focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+                >
+                  {todasMarcadas ? "Desmarcar todas" : "Marcar todas"}
+                </button>
+              )}
+            </div>
+            {(materias.isLoading || perfil.isLoading) && <Skeleton className="h-40 w-full rounded-tarjeta" />}
+            {materias.error && <p role="alert">{mensajeDeError(materias.error)}</p>}
+            {elegidas && (
+              <div className="grid gap-gutter-xs lg:grid-cols-2 lg:gap-gutter-sm">
+                {lista.map((m) => (
+                  <label
+                    key={m.id}
+                    className={cn(
+                      TARJETA_OPCION,
+                      "flex min-h-[52px] cursor-pointer items-center gap-gutter-sm p-gutter-sm pr-gutter-md has-[:checked]:border-2 has-[:checked]:border-primary lg:min-h-[72px] lg:items-start lg:p-gutter-md lg:odd:last:col-span-2",
+                    )}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={elegidas.includes(m.id)}
+                      onChange={(e) => alternar(m.id, e.target.checked)}
+                      aria-labelledby={`sim-${m.id}`}
+                      aria-describedby={`sim-${m.id}-total`}
+                      className="size-5 shrink-0 accent-primary lg:mt-0.5"
+                    />
+                    <span className="flex flex-col">
+                      <span id={`sim-${m.id}`} className="text-title-md-mobile leading-snug lg:text-title-md">
+                        {m.nombre}
+                      </span>
+                      <span id={`sim-${m.id}-total`} className="text-label-xs text-muted-foreground tabular-nums">
+                        {m.total_multiple} preguntas
+                      </span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            )}
+            {elegidas?.length === 0 && (
+              <p role="alert" className="text-label-sm text-naranja">
+                Elige al menos una materia para iniciar el simulacro.
+              </p>
+            )}
+          </fieldset>
         </div>
-      </fieldset>
 
-      {error && (
-        <p role="alert" className="text-destructive">
-          {error}
-        </p>
-      )}
+        <aside
+          aria-labelledby="resumen-simulacro"
+          className="flex flex-col gap-gutter-md rounded-tarjeta border border-border bg-card p-gutter-md shadow-elevada lg:sticky lg:top-8 lg:col-span-5 lg:p-gutter-lg"
+        >
+          <div className="flex items-center justify-between border-b border-border pb-gutter-sm">
+            <h2 id="resumen-simulacro" className="text-headline-md-mobile lg:text-headline-md">
+              Resumen del simulacro
+            </h2>
+            <span className="rounded-full bg-hero px-2.5 py-0.5 text-label-xs font-semibold text-primario-texto dark:bg-primary/15">
+              Tiempo real
+            </span>
+          </div>
+          <dl className="flex flex-col gap-3">
+            <FilaResumen icono={ListChecks} termino="Preguntas" valor={`${cantidad} preguntas`} />
+            <FilaResumen icono={Timer} termino="Tiempo" valor={`${minutos} minutos`} />
+            <FilaResumen
+              icono={BookOpen}
+              termino="Materias incluidas"
+              valor={elegidas ? `${elegidas.length} de ${lista.length}` : "—"}
+            />
+          </dl>
+          <p className="flex items-start gap-2.5 rounded-chip border border-naranja/30 bg-naranja-superficie p-3 text-label-sm">
+            <Sparkles className="mt-0.5 size-4 shrink-0 text-naranja" aria-hidden />
+            Al finalizar verás tu puntaje por materia y la explicación de cada respuesta.
+          </p>
 
-      <Button type="submit" size="lg" className="w-full" disabled={!elegidas?.length || iniciando}>
-        {iniciando ? "Preparando…" : "Iniciar simulacro"}
-      </Button>
+          {error && (
+            <p role="alert" className="text-label-sm text-destructive">
+              {error}
+            </p>
+          )}
+
+          <Button type="submit" variant="principal" size="cta" disabled={!elegidas?.length || iniciando}>
+            {iniciando ? "Preparando…" : "Iniciar simulacro"}
+            {!iniciando && <ArrowRight className="size-5" aria-hidden />}
+          </Button>
+        </aside>
+      </div>
 
       <DialogoLimiteFreemium abierto={limite} onCerrar={cerrarLimite} />
     </form>
+  );
+}
+
+function FilaResumen({ icono: Icono, termino, valor }: { icono: typeof Timer; termino: string; valor: string }) {
+  return (
+    <div className="flex items-center justify-between gap-gutter-sm">
+      <dt className="flex items-center gap-2 text-body-md-mobile text-muted-foreground lg:text-body-md">
+        <Icono className="size-4 text-primary" aria-hidden />
+        {termino}
+      </dt>
+      <dd className="text-title-md-mobile tabular-nums lg:text-title-md">{valor}</dd>
+    </div>
   );
 }
