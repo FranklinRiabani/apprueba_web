@@ -69,6 +69,31 @@ describe("landing", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Tu sesión expiró, vuelve a ingresar con Google");
     expect(await screen.findByRole("link", { name: "Ir a mi estudio" })).toHaveAttribute("href", "/inicio");
   });
+
+  test("cabecera_con_logo_tema_y_resumen_de_contenido", async () => {
+    server.use(
+      http.get(`${API}/v1/materias`, () =>
+        HttpResponse.json({
+          programa_id: "umss-derecho",
+          universidad_sigla: "UMSS",
+          programa_nombre: "Derecho",
+          materias: [
+            { id: "umss-der-cpe", programa_id: "umss-derecho", nombre: "Constitución", slug: "cpe", orden: 1, total_multiple: 1200, total_flashcard: 30, total_gratuitas: 100, respondidas_usuario: 0 },
+            { id: "umss-der-civil", programa_id: "umss-derecho", nombre: "Civil", slug: "civil", orden: 2, total_multiple: 40, total_flashcard: 10, total_gratuitas: 40, respondidas_usuario: 0 },
+          ],
+        }),
+      ),
+    );
+    nav.reset("/");
+    renderizar(<Landing />);
+    expect(screen.getAllByRole("img", { name: "APPrueba" }).length).toBeGreaterThan(0);
+    expect(screen.getByRole("button", { name: /Cambiar a modo (oscuro|claro)/ })).toBeInTheDocument();
+    const resumen = await screen.findByRole("region", { name: "Contenido disponible" });
+    expect(within(resumen).getByText("2 materias")).toBeInTheDocument();
+    expect(within(resumen).getByText("1.240")).toHaveClass("tabular-nums");
+    expect(within(resumen).getByText("40")).toBeInTheDocument();
+    expect(screen.getByText(/^2 áreas/)).toBeInTheDocument();
+  });
 });
 
 describe("reproductor", () => {

@@ -20,8 +20,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="es" suppressHydrationWarning>
-      <body className={`${jakarta.variable} antialiased`}>
+    <html lang="es" className={jakarta.variable} suppressHydrationWarning>
+      <body className="antialiased">
         <Proveedores>{children}</Proveedores>
       </body>
     </html>

@@ -160,6 +160,8 @@
 :root {
   /* Tokens Apprueba — modo claro */
   --app-hero: #E6F4FE;
+  --app-hero-brillo: #E6F4FE; /* degradado radial del hero de la landing */
+  --app-hero-base: #F5F7FA;
   --app-primario-texto: #0088E8;
   --app-cromo: #0D1B3E;
   --app-cromo-hover: #1B2B55;
@@ -220,6 +222,8 @@
 .dark {
   /* Grafito Neutro */
   --app-hero: #1C2026;
+  --app-hero-brillo: #182334;
+  --app-hero-base: #0A0E14;
   --app-primario-texto: #A1C9FF;
   --app-cromo: #0A0E14;
   --app-cromo-hover: #1C2026;
@@ -238,6 +242,10 @@
   --muted: #1C2026;
   --muted-foreground: #A8ABB3;
   --border: #2D3137;
+}
+
+@utility hero-degradado {
+  background: radial-gradient(circle at 75% 40%, var(--app-hero-brillo) 0%, var(--app-hero-base) 68%);
 }
 
 @layer base {
