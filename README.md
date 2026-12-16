@@ -44,6 +44,12 @@ src/middleware.ts        sin sesión → "/" en rutas privadas
 tests/                   Vitest; e2e/ Playwright
 ```
 
+## Diseño y tema
+- Referencia visual vigente: [docs/stitch_apprueba_student_web_ui/](../docs/stitch_apprueba_student_web_ui/) (pantallas `s1…s12`, claro/oscuro, móvil/escritorio). `docs/DESIGN_BRIEF.md` y los bocetos de la raíz son históricos.
+- Tokens en `src/app/globals.css` (variables CSS que cambian con `.dark`): colores semánticos (`bg-hero`, `text-primario-texto`, `text-naranja`, `text-exito`, `bg-error-superficie`…), radios (`rounded-tarjeta`, `rounded-chip`, `rounded-hoja`), sombras (`shadow-reposo`, `shadow-elevada`), espaciado `gutter-*` y escala tipográfica (`text-headline-lg`, `text-title-md-mobile`, `text-label-sm`…). No usar colores fijos en pantallas.
+- Plus Jakarta Sans con `tabular-nums` en cifras, contadores y relojes.
+- Tema claro y **Grafito Neutro** con `next-themes` (clave `apprueba-tema`, por defecto el del sistema): botón en la cabecera y selector Claro/Grafito Neutro/Sistema en Ajustes. El panel `/admin` se fuerza a claro.
+
 ## Despliegue (Vercel)
 1. Proyecto Vercel con **Root Directory** `web/` y las 4 variables `NEXT_PUBLIC_*`.
 2. Backend (Vercel): `CORS_ORIGINS=["https://<dominio-web>","http://localhost:3000"]` y redeploy (hoy el valor por defecto es `["*"]`).
