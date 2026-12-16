@@ -70,4 +70,34 @@ describe("estadísticas", () => {
     expect(within(lista).getByText("Pregunta oculta dos")).toBeInTheDocument();
     expect(cuerpos).toEqual([{ oculta: false }]);
   });
+test("cobertura_y_rendimiento_con_dos_barras_segun_stitch", async () => {
+    server.use(
+      http.get(`${API}/v1/perfil`, () => HttpResponse.json(perfilBase)),
+      http.get(`${API}/v1/estadisticas`, () => HttpResponse.json(estadisticas)),
+      http.get(`${API}/v1/preguntas/favoritas`, () =>
+        HttpResponse.json({ total: 1, preguntas: [item("p9", "Mi favorita", { es_favorita: true, oculta: false })] }),
+      ),
+      http.get(`${API}/v1/preguntas/ocultas`, () => HttpResponse.json({ total: 0, preguntas: [] })),
+    );
+    renderizar(<PaginaEstadisticas />);
+    const cobertura = await screen.findByRole("region", { name: "Cobertura del banco" });
+    expect(within(cobertura).getByText("Preguntas gratuitas usadas")).toBeInTheDocument();
+    expect(within(cobertura).getByText("120 / 500")).toBeInTheDocument();
+    expect(within(cobertura).getByText("Pro: 120 / 800")).toBeInTheDocument();
+    expect(within(cobertura).getByRole("link", { name: "Hazte Pro" })).toHaveAttribute("href", "/suscripcion");
+    expect(screen.getByText("🔥 5 días")).toBeInTheDocument();
+
+    const rendimiento = screen.getByRole("region", { name: "Rendimiento por materia" });
+    expect(within(rendimiento).getByRole("progressbar", { name: "Acierto en Civil" })).toHaveAttribute("aria-valuenow", "75");
+    const cubierta = within(rendimiento).getByRole("progressbar", { name: "Cobertura de Civil" });
+    expect(cubierta).toHaveAttribute("aria-valuenow", "40");
+    expect(cubierta).toHaveAttribute("aria-valuemax", "100");
+    expect(within(rendimiento).getByText("75 %")).toBeInTheDocument();
+    expect(within(rendimiento).getByText("40 / 100 vistas")).toBeInTheDocument();
+    expect(within(rendimiento).getByText("5 por repasar")).toBeInTheDocument();
+
+    const favoritas = await screen.findByRole("region", { name: "Favoritas" });
+    expect(await within(favoritas).findByRole("link", { name: "Practicar favoritas" })).toHaveAttribute("href", "/para-ti?filtro=favoritas");
+  });
 });
+
