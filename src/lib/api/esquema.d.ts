@@ -1153,7 +1153,7 @@ export interface components {
             /** Duracion Seg */
             duracion_seg?: number | null;
             /** Respuestas */
-            respuestas: components["schemas"]["RespuestaUsuarioIn"][];
+            respuestas: components["schemas"]["RespuestaSimulacroIn"][];
         };
         /** FinalizarSesionResponse */
         FinalizarSesionResponse: {
@@ -1733,6 +1733,16 @@ export interface components {
             /** Explicacion */
             explicacion: string;
         };
+        /**
+         * RespuestaSimulacroIn
+         * @description Respuesta de una sesión; `None` = sin responder al acabarse el tiempo (cuenta como incorrecta).
+         */
+        RespuestaSimulacroIn: {
+            /** Pregunta Id */
+            pregunta_id: string;
+            /** Opcion Elegida */
+            opcion_elegida?: number | null;
+        };
         /** RespuestaUsuarioIn */
         RespuestaUsuarioIn: {
             /** Pregunta Id */
@@ -1766,7 +1776,7 @@ export interface components {
             /** Opciones */
             opciones: string[];
             /** Opcion Elegida */
-            opcion_elegida: number;
+            opcion_elegida: number | null;
             /** Indice Correcto */
             indice_correcto: number;
             /** Es Correcta */
