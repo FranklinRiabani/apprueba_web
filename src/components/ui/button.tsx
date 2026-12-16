@@ -18,6 +18,13 @@ const buttonVariants = cva(
         destructive:
           "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
         link: "text-primary underline-offset-4 hover:underline",
+        // Variantes del sistema Apprueba (Stitch): píldora, 48 px de alto mínimo.
+        principal:
+          "rounded-full bg-primary text-primary-foreground hover:bg-primary/90 active:scale-[0.99] duration-150 ease-entrada",
+        secundario:
+          "rounded-full border-border bg-card text-foreground hover:bg-muted active:scale-[0.99] duration-150 ease-entrada",
+        naranja:
+          "rounded-full bg-naranja text-white hover:bg-naranja/90 active:scale-[0.99] duration-150 ease-entrada",
       },
       size: {
         default:
@@ -31,8 +38,17 @@ const buttonVariants = cva(
         "icon-sm":
           "size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg",
         "icon-lg": "size-9",
+        cta: "h-auto min-h-14 w-full gap-2 px-8 text-label-lg",
+        icono: "size-12 rounded-full p-0 [&_svg:not([class*='size-'])]:size-5",
       },
     },
+    compoundVariants: [
+      {
+        variant: ["principal", "secundario", "naranja"],
+        size: "default",
+        class: "h-auto min-h-12 gap-2 px-6 text-label-lg",
+      },
+    ],
     defaultVariants: {
       variant: "default",
       size: "default",
