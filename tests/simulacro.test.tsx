@@ -74,6 +74,33 @@ describe("simulacro", () => {
     expect(guardada!.fin_en).toBeLessThanOrEqual(Date.now() + 30 * 60_000);
   });
 
+  test("tipo_completo_usa_25_preguntas_de_todas_las_materias", async () => {
+    const cuerpos = prepararSelector();
+    const { usuario } = renderizar(<SelectorSimulacro />);
+    await screen.findByRole("checkbox", { name: "Civil" });
+    await usuario.click(screen.getByRole("radio", { name: "Completo" }));
+    expect(screen.queryByRole("group", { name: "Cantidad de preguntas" })).not.toBeInTheDocument();
+    expect(screen.getByText("25 preguntas")).toBeInTheDocument();
+    expect(screen.getByText("2 de 2")).toBeInTheDocument();
+    await usuario.click(screen.getByRole("button", { name: "Iniciar simulacro" }));
+    await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/simulacro/sesion"));
+    expect(cuerpos).toEqual([{ modo: "simulacro", cantidad: 25, materia_ids: ["umss-der-cpe", "umss-der-civil"] }]);
+  });
+
+  test("tipo_por_tema_permite_una_sola_materia", async () => {
+    const cuerpos = prepararSelector();
+    const { usuario } = renderizar(<SelectorSimulacro />);
+    await screen.findByRole("checkbox", { name: "Civil" });
+    await usuario.click(screen.getByRole("radio", { name: "Por tema" }));
+    expect(screen.getByText("1 de 2")).toBeInTheDocument();
+    await usuario.click(screen.getByRole("radio", { name: "Civil" }));
+    expect(screen.getByRole("radio", { name: "Constitución" })).not.toBeChecked();
+    expect(screen.getByText("1 de 2")).toBeInTheDocument();
+    await usuario.click(screen.getByRole("button", { name: "Iniciar simulacro" }));
+    await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/simulacro/sesion"));
+    expect(cuerpos).toEqual([{ modo: "simulacro", cantidad: 15, materia_ids: ["umss-der-civil"] }]);
+  });
+
   test("minutos_simulacro", () => {
     expect(minutosSimulacro(10)).toBe(12);
     expect(minutosSimulacro(15)).toBe(18);
