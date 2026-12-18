@@ -21,7 +21,7 @@ import type { components } from "@/lib/api/esquema";
 
 export type PreguntaEvaluacion = components["schemas"]["PreguntaPublicaOut"];
 export type Respuesta = components["schemas"]["RespuestaUsuarioIn"];
-/** Respuesta al enviar: `null` solo cuando se acaba el tiempo del simulacro sin haberla respondido. */
+/** Respuesta al enviar: `null` solo cuando se acaba el tiempo sin haberla respondido. */
 export type RespuestaSesion = components["schemas"]["RespuestaSimulacroIn"];
 
 /** Textos del diálogo de salida; por defecto, los del diagnóstico. */

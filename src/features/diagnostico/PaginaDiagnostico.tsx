@@ -6,8 +6,8 @@ import { Tarjeta } from "@/components/base/Tarjeta";
 import { Button } from "@/components/ui/button";
 import { almacen } from "@/lib/almacen";
 import { mensajeDeError } from "@/lib/api/errores";
-import { ReproductorEvaluacion } from "./ReproductorEvaluacion";
-import { CLAVE_INTENTO, useDiagnostico } from "./useDiagnostico";
+import { type PreguntaEvaluacion, ReproductorEvaluacion, type RespuestaSesion } from "./ReproductorEvaluacion";
+import { CLAVE_INTENTO, SEGUNDOS_POR_PREGUNTA_DIAGNOSTICO, useDiagnostico } from "./useDiagnostico";
 
 export function PaginaDiagnostico() {
   const { preguntas, enviar, reintentar, descartarPendiente, enviando, error } = useDiagnostico();
@@ -91,7 +91,18 @@ export function PaginaDiagnostico() {
       </Estado>
     );
   }
-  return <ReproductorEvaluacion preguntas={preguntas.data.preguntas} onEnviar={enviar} enviando={enviando} />;
+  return <DiagnosticoConReloj preguntas={preguntas.data.preguntas} onEnviar={enviar} enviando={enviando} />;
+}
+
+/** Fija el inicio y el fin del reloj al montar: 45 s por pregunta en una cuenta regresiva única. */
+function DiagnosticoConReloj(props: {
+  preguntas: PreguntaEvaluacion[];
+  onEnviar: (respuestas: RespuestaSesion[], duracionSeg: number) => void;
+  enviando: boolean;
+}) {
+  const [inicio] = useState(() => Date.now());
+  const finEn = inicio + props.preguntas.length * SEGUNDOS_POR_PREGUNTA_DIAGNOSTICO * 1000;
+  return <ReproductorEvaluacion {...props} inicio={inicio} finEn={finEn} />;
 }
 
 /** Contenedor de los estados previos al reproductor (carga, error, vacío). */

@@ -192,6 +192,34 @@ describe("diagnóstico", () => {
     expect(ids[0]).toMatch(/^[0-9a-f-]{36}$/);
   });
 
+  test("reloj_de_45_s_por_pregunta_y_al_agotarse_envia_no_respondidas_en_null", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const cuerpos: { respuestas: unknown[] }[] = [];
+      server.use(
+        http.get(`${API}/v1/diagnostico`, () => HttpResponse.json({ total: 2, preguntas })),
+        http.post(`${API}/v1/diagnostico/evaluar`, async ({ request }) => {
+          const c = (await request.json()) as { intento_id: string; respuestas: unknown[] };
+          cuerpos.push(c);
+          return HttpResponse.json(resultado(0, { intento_id: c.intento_id }));
+        }),
+      );
+      const { usuario } = renderizar(<PaginaDiagnostico />);
+      const reloj = await screen.findByRole("timer", { name: "Tiempo restante" });
+      expect(reloj).toHaveTextContent("00:01:30"); // 2 preguntas × 45 s
+      await usuario.click(screen.getByRole("button", { name: /Sucre/ }));
+      await vi.advanceTimersByTimeAsync(91_000);
+      await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/diagnostico/resultado"));
+      expect(cuerpos).toHaveLength(1);
+      expect(cuerpos[0].respuestas).toEqual([
+        { pregunta_id: "q1", opcion_elegida: 0 },
+        { pregunta_id: "q2", opcion_elegida: null },
+      ]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   test("resultado_guarda_diagnostico_pendiente", async () => {
     let enviado: { intento_id: string; respuestas: unknown[]; duracion_seg: number } | null = null;
     server.use(

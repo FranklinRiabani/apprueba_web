@@ -7,12 +7,14 @@ import { almacen } from "@/lib/almacen";
 import { api, desenvolver } from "@/lib/api/cliente";
 import type { components } from "@/lib/api/esquema";
 import { mensajeDeError } from "@/lib/api/errores";
-import type { Respuesta, RespuestaSesion } from "./ReproductorEvaluacion";
+import type { RespuestaSesion } from "./ReproductorEvaluacion";
 
 export type PayloadDiagnostico = components["schemas"]["EvaluarDiagnosticoRequest"];
 export type ResultadoDiagnostico = components["schemas"]["EvaluarDiagnosticoResponse"];
 
 export const CLAVE_INTENTO = "diagnostico";
+/** Tiempo del diagnóstico: 45 s por pregunta, en una sola cuenta regresiva. */
+export const SEGUNDOS_POR_PREGUNTA_DIAGNOSTICO = 45;
 export const CLAVE_RESULTADO = "resultadoDiagnostico";
 
 export function useDiagnostico() {
@@ -47,11 +49,8 @@ export function useDiagnostico() {
 
   /** Genera el `intento_id` y guarda el payload ANTES de enviar: un reintento reusa el mismo. */
   function enviar(respuestas: RespuestaSesion[], duracionSeg: number) {
-    // El diagnóstico no tiene reloj: nunca hay respuestas en null (solo las produce el fin de tiempo).
-    const elegidas = respuestas.flatMap((r): Respuesta[] =>
-      r.opcion_elegida == null ? [] : [{ pregunta_id: r.pregunta_id, opcion_elegida: r.opcion_elegida }],
-    );
-    const payload: PayloadDiagnostico = { intento_id: crypto.randomUUID(), duracion_seg: duracionSeg, respuestas: elegidas };
+    // Las no respondidas al acabarse el tiempo van en null: el servidor las cuenta como incorrectas.
+    const payload: PayloadDiagnostico = { intento_id: crypto.randomUUID(), duracion_seg: duracionSeg, respuestas };
     almacen.guardarIntentoPendiente(CLAVE_INTENTO, payload);
     void enviarPayload(payload);
   }

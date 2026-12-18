@@ -1743,12 +1743,15 @@ export interface components {
             /** Opcion Elegida */
             opcion_elegida?: number | null;
         };
-        /** RespuestaUsuarioIn */
+        /**
+         * RespuestaUsuarioIn
+         * @description Respuesta del diagnóstico; `None` = sin responder al acabarse el tiempo (cuenta como incorrecta).
+         */
         RespuestaUsuarioIn: {
             /** Pregunta Id */
             pregunta_id: string;
             /** Opcion Elegida */
-            opcion_elegida: number;
+            opcion_elegida?: number | null;
         };
         /** ResultadoMateriaOut */
         ResultadoMateriaOut: {
