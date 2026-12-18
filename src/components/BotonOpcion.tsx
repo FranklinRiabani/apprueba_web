@@ -13,8 +13,10 @@ const COLOR: Record<string, string> = {
 };
 
 /**
- * Opción de respuesta (hoja OptionButton de Stitch). Tras responder, la letra se
- * reemplaza por ✓ (correcta, verde) o ✗ (elegida errada, rojo); el resto se atenúa.
+ * Opción de respuesta (hoja OptionButton de Stitch). Siempre conserva su color A–E y su letra.
+ * - `seleccionada` (diagnóstico y simulacro, antes de calificar): la letra pasa a un círculo blanco sólido.
+ * - `correcta` / `incorrecta` (práctica, ya calificada): círculo blanco a la derecha con ✓ verde o ✕ roja.
+ * - `deshabilitada`: el resto de opciones tras calificar, atenuadas.
  * `ocupada` = la respuesta va en camino: bloquea clics y lo anuncia con aria-busy.
  */
 export function BotonOpcion({
@@ -31,33 +33,49 @@ export function BotonOpcion({
   onClick?: () => void;
 }) {
   const respondida = estado === "correcta" || estado === "incorrecta" || estado === "deshabilitada";
+  const elegida = estado === "seleccionada";
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={respondida || ocupada || !onClick}
-      aria-pressed={estado === "seleccionada"}
+      aria-pressed={elegida}
       aria-busy={ocupada || undefined}
       data-estado={estado}
       className={cn(
-        "flex min-h-14 w-full items-center gap-3 rounded-tarjeta p-3.5 text-left text-white transition-[transform,opacity,background-color] duration-150 ease-entrada",
-        estado === "correcta" ? "bg-exito" : estado === "incorrecta" ? "bg-error" : (COLOR[letra] ?? "bg-opcion-e"),
+        "flex min-h-14 w-full items-center gap-3 rounded-tarjeta p-3.5 text-left text-white transition-[transform,opacity,filter] duration-150 ease-entrada",
+        COLOR[letra] ?? "bg-opcion-e",
         "enabled:hover:brightness-110 enabled:active:scale-[0.99]",
-        estado === "seleccionada" && "ring-4 ring-foreground/30",
-        estado === "deshabilitada" && "opacity-45",
+        "focus-visible:ring-4 focus-visible:ring-primary/50 focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none",
+        estado === "deshabilitada" && "opacity-60",
         !onClick && estado === "normal" && "cursor-default",
       )}
     >
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-chip bg-white/20 text-label-lg">
-        {estado === "correcta" ? (
-          <Check className="size-5" aria-label="Correcta" />
-        ) : estado === "incorrecta" ? (
-          <X className="size-5" aria-label="Incorrecta" />
-        ) : (
-          letra
+      <span
+        data-letra-elegida={elegida || undefined}
+        className={cn(
+          "flex size-8 shrink-0 items-center justify-center text-label-lg transition-[background-color,color,border-radius] duration-150 ease-entrada",
+          elegida
+            ? "rounded-full bg-white text-letra-elegida ring-2 ring-white/60"
+            : "rounded-chip bg-white/20",
         )}
+      >
+        {letra}
       </span>
       <span className="flex-1 text-title-md-mobile md:text-title-md">{texto}</span>
+      {(estado === "correcta" || estado === "incorrecta") && (
+        <span
+          role="img"
+          aria-label={estado === "correcta" ? "Correcta" : "Incorrecta"}
+          className="ml-auto flex size-9 shrink-0 items-center justify-center rounded-full bg-white shadow-reposo"
+        >
+          {estado === "correcta" ? (
+            <Check aria-hidden strokeWidth={3} className="size-5 text-exito" />
+          ) : (
+            <X aria-hidden strokeWidth={3} className="size-5 text-error" />
+          )}
+        </span>
+      )}
     </button>
   );
 }

@@ -62,6 +62,7 @@
   --color-opcion-c: var(--app-opcion-c);
   --color-opcion-d: var(--app-opcion-d);
   --color-opcion-e: var(--app-opcion-e);
+  --color-letra-elegida: var(--app-letra-elegida);
 
   /* Alias de transición (pantallas aún no migradas y panel admin) */
   --color-primary-dark: var(--app-cromo);
@@ -177,6 +178,7 @@
   --app-opcion-c: #C78A0A;
   --app-opcion-d: #237A37;
   --app-opcion-e: #0D1B3E;
+  --app-letra-elegida: #0D1B3E; /* letra sobre el círculo blanco de la opción elegida (ambos modos) */
   --app-sombra-reposo: 0 1px 2px rgb(0 0 0 / 0.06);
   --app-sombra-elevada: 0 8px 24px rgb(13 27 62 / 0.08);
 

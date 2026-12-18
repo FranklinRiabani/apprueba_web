@@ -9,18 +9,36 @@ import { TarjetaPregunta } from "@/components/TarjetaPregunta";
 afterEach(() => vi.useRealTimers());
 
 describe("BotonOpcion", () => {
-  it("opcion_correcta_reemplaza_letra_por_check", () => {
+  it("opcion_correcta_conserva_color_y_letra_con_check_a_la_derecha", () => {
     render(<BotonOpcion letra="B" texto="Sucre" estado="correcta" />);
     const boton = screen.getByRole("button", { name: /Sucre/ });
     expect(screen.getByLabelText("Correcta")).toBeInTheDocument();
-    expect(boton).not.toHaveTextContent(/^B/);
-    expect(boton).toHaveClass("bg-exito");
+    expect(boton).toHaveTextContent(/^B/);
+    expect(boton).toHaveClass("bg-opcion-b");
+    expect(boton).not.toHaveClass("bg-exito");
+    // El círculo con el ✓ va al final, después del texto.
+    expect(boton.lastElementChild).toHaveAccessibleName("Correcta");
   });
 
-  it("opcion_incorrecta_reemplaza_letra_por_x", () => {
+  it("opcion_incorrecta_conserva_color_y_letra_con_x_a_la_derecha", () => {
     render(<BotonOpcion letra="A" texto="La Paz" estado="incorrecta" />);
+    const boton = screen.getByRole("button", { name: /La Paz/ });
     expect(screen.getByLabelText("Incorrecta")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /La Paz/ })).toHaveClass("bg-error");
+    expect(boton).toHaveTextContent(/^A/);
+    expect(boton).toHaveClass("bg-opcion-a");
+    expect(boton).not.toHaveClass("bg-error");
+  });
+
+  it("opcion_seleccionada_pasa_la_letra_a_circulo_blanco_sin_anillo_exterior", () => {
+    render(<BotonOpcion letra="C" texto="Oruro" estado="seleccionada" onClick={() => {}} />);
+    const boton = screen.getByRole("button", { name: /Oruro/ });
+    expect(boton).toHaveAttribute("aria-pressed", "true");
+    expect(boton).toHaveClass("bg-opcion-c");
+    expect(boton.className).not.toMatch(/(^|\s)ring-4(\s|$)/);
+    const letra = boton.querySelector("[data-letra-elegida]");
+    expect(letra).toHaveTextContent("C");
+    expect(letra).toHaveClass("rounded-full", "bg-white", "text-letra-elegida");
+    expect(screen.queryByLabelText(/Correcta|Incorrecta/)).not.toBeInTheDocument();
   });
 
   it("opcion_e_usa_su_token_propio", () => {
