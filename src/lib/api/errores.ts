@@ -30,6 +30,14 @@ export class ErrorApi extends Error {
   }
 }
 
+/** La API no respondió dentro del tiempo límite (conexión lenta o caída). */
+export class ErrorTiempoAgotado extends Error {
+  constructor() {
+    super("La conexión está lenta. Revisa tu internet e intenta de nuevo.");
+    this.name = "ErrorTiempoAgotado";
+  }
+}
+
 export function esLimiteFreemium(e: unknown): boolean {
   return e instanceof ErrorApi && e.status === 402 && e.code === "FREEMIUM_LIMIT";
 }
@@ -37,6 +45,7 @@ export function esLimiteFreemium(e: unknown): boolean {
 /** Mensaje amigable para cualquier error (red incluida). */
 export function mensajeDeError(e: unknown): string {
   if (e instanceof ErrorApi) return e.mensaje;
+  if (e instanceof ErrorTiempoAgotado) return e.message;
   if (e instanceof TypeError) return "Sin conexión. Revisa tu internet e intenta de nuevo.";
   return MENSAJE_GENERICO;
 }

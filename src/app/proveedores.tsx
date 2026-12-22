@@ -5,11 +5,17 @@ import { usePathname } from "next/navigation";
 import { ThemeProvider } from "next-themes";
 import { useState } from "react";
 import { Toaster } from "@/components/ui/sonner";
+import { ErrorTiempoAgotado } from "@/lib/api/errores";
 
 export function crearQueryClient() {
   return new QueryClient({
     defaultOptions: {
-      queries: { staleTime: 30_000, retry: 1, refetchOnWindowFocus: false },
+      queries: {
+        staleTime: 30_000,
+        // Tras un tiempo agotado no se reintenta solo: duplicaría la espera; el usuario ve "Reintentar".
+        retry: (fallos, error) => fallos < 1 && !(error instanceof ErrorTiempoAgotado),
+        refetchOnWindowFocus: false,
+      },
     },
   });
 }

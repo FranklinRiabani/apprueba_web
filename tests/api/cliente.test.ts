@@ -11,8 +11,14 @@ vi.mock("@/lib/supabase/navegador", () => ({
   obtenerSupabase: () => ({ auth }),
 }));
 
-import { api, desenvolver } from "@/lib/api/cliente";
-import { ErrorApi, esLimiteFreemium } from "@/lib/api/errores";
+import { api, conTiempoLimite, desenvolver } from "@/lib/api/cliente";
+import { ErrorApi, ErrorTiempoAgotado, esLimiteFreemium, mensajeDeError } from "@/lib/api/errores";
+
+/** fetch que nunca responde, pero que sí se rechaza al abortar su señal (como el real). */
+const fetchColgado = (r: Request) =>
+  new Promise<Response>((_, rechazar) => {
+    r.signal.addEventListener("abort", () => rechazar(new DOMException("abortado", "AbortError")));
+  });
 
 const assign = vi.fn();
 
@@ -111,6 +117,23 @@ describe("cliente API", () => {
     expect(auth.refreshSession).toHaveBeenCalledTimes(1);
     expect(auth.signOut).toHaveBeenCalledTimes(1);
     expect(assign).toHaveBeenCalledWith("/?sesion=expirada");
+  });
+
+  test("red_lenta_agota_el_tiempo_con_mensaje_amigable", async () => {
+    const pedir = conTiempoLimite(fetchColgado, 20);
+    const error = await pedir(new Request("http://api.test/v1/perfil")).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ErrorTiempoAgotado);
+    expect(mensajeDeError(error)).toMatch(/conexión está lenta/);
+  });
+
+  test("cancelar_la_peticion_no_se_confunde_con_tiempo_agotado", async () => {
+    const pedir = conTiempoLimite(fetchColgado, 10_000);
+    const control = new AbortController();
+    const promesa = pedir(new Request("http://api.test/v1/perfil", { signal: control.signal }));
+    control.abort();
+    const error = await promesa.catch((e: unknown) => e);
+    expect(error).not.toBeInstanceOf(ErrorTiempoAgotado);
+    expect((error as Error).name).toBe("AbortError");
   });
 
   test("401_sin_sesion_refrescable_cierra_sesion", async () => {
